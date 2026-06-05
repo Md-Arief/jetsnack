@@ -1,0 +1,88 @@
+TC ID,Title,Module,Priority,Preconditions,Test Steps,Expected Result,Automation Plan
+JS_HOME_001,Launch app and verify home screen loads successfully,Home,High,APK is installed; device is powered on.,"1. Launch the Jetsnack app.
+2. Observe the initial screen load.","App launches successfully without crash, and the Home screen loads completely with bottom navigation visible and all primary UI elements rendered correctly.",Automate: core happy path entry; high business impact and stable.
+JS_HOME_002,Verify default landing on Home tab after app launch,Home,High,App is freshly launched.,"1. Launch the app.
+2. Check which tab is selected in bottom navigation.","Home tab is selected by default, visually highlighted in bottom navigation, and no other tab is active.","Automate: simple, stable check that guards main navigation state."
+JS_HOME_003,Verify home screen displays snack categories correctly,Home,High,Home screen is loaded.,"1. Scroll vertically through the home screen.
+2. Observe each visible category section.","Categories such as Android's picks, Popular on Jetsnack, WFH favourites, Newly Added, and Only on Jetsnack are displayed with headings.",Automate: validates key merchandising sections users see first.
+JS_HOME_004,Verify snacks are visible under each home category,Home,High,Home screen is loaded.,"1. Navigate through each category section on the home tab.
+2. Observe snack items displayed within each category.",Each category shows snack cards with image and name under its heading.,Automate: ensures users always see products under each category; good regression guard.
+JS_HOME_005,Verify horizontal navigation within home categories,Home,Medium,Home screen is loaded.,"1. Swipe horizontally within a snack row in a category.
+2. Observe additional snack items.",User can scroll horizontally to view more snack items within a category without UI glitches.,Manual: gesture-heavy UX; harder to stabilize within 2 days.
+JS_HOME_006,Verify home screen remains stable while scrolling,Home,Medium,Home screen is loaded.,"1. Scroll vertically from top to bottom of the home screen multiple times.
+2. Observe app behavior during scrolling.","Home screen scrolls smoothly without flicker, distortion, or crash; all sections remain rendered.",Manual: primarily visual/performance feel; easier to assess via exploratory testing.
+JS_DETAIL_001,Open snack detail page from home screen,Snack Detail,High,Home screen is loaded and snack cards are visible.,"1. Tap on a snack card from the home screen.
+2. Observe the resulting page.","Snack detail page opens without crash for the selected snack and displays corresponding product details (name, image, and pricing).",Automate: key transition from browsing to detail; stable navigation step.
+JS_DETAIL_002,Verify snack detail screen displays snack information,Snack Detail,High,Snack detail page is open.,"1. Observe the snack detail page content.
+2. Verify displayed name, tagline, price, and image.","Snack detail page displays accurate product information including name, tagline (if available), image, and price corresponding to the selected item.",Automate: core data validation for product card; high regression value.
+JS_DETAIL_003,Verify details and ingredients sections are displayed,Snack Detail,Medium,Snack detail page is open.,"1. Scroll within the snack detail screen.
+2. Observe the Details and Ingredients sections.",Details and Ingredients sections are visible and contain snack-related text content.,Manual: mainly content/UX-focused; correctness best judged visually.
+JS_DETAIL_004,Verify See More expands snack description content,Snack Detail,Medium,Snack detail page is open and description is collapsed.,"1. Tap See More on the snack detail page.
+2. Observe the description area.",Additional description content is shown and the control changes to See Less.,Manual: minor UX toggle; automate later if time allows.
+JS_DETAIL_005,Verify See Less collapses expanded snack description,Snack Detail,Medium,Snack description is expanded.,"1. Tap See Less.
+2. Observe the description area.",Expanded description collapses back to the shorter view.,Manual: complementary to See More; covered manually.
+JS_DETAIL_006,Verify quantity can be increased and decreased on detail page,Snack Detail,High,Snack detail page is open.,"1. Tap plus icon in Qty section.
+2. Tap minus icon in Qty section.
+3. Observe quantity changes.","Quantity value increments and decrements correctly by one per interaction, updates are reflected immediately in UI, and no invalid values or UI break occurs.",Automate: essential behavior that drives pricing/cart; good regression candidate.
+JS_DETAIL_007,Verify Add to Cart button is visible and accessible,Snack Detail,High,Snack detail page is open.,"1. Scroll to the bottom action area if needed.
+2. Observe the Add to Cart button.","""Add to Cart"" button is visible, enabled, and tappable. On tap, either the item is added to cart (if implemented) or no action is triggered without any crash or unexpected behavior.",Automate: critical CTA whose presence should be guarded.
+JS_DETAIL_008,Verify related snack recommendations are displayed,Snack Detail,Medium,Snack detail page is open.,"1. Observe the Customers also bought section.
+2. Observe the Popular on Jetsnack section.",Related recommendation sections are displayed with snack images and names.,Manual: secondary merchandising; quick visual check.
+JS_FILTER_001,Open filters panel from home screen,Home - Filters,High,Home screen is loaded with snack list visible.,"1. On the home screen, tap the filters icon at the top.
+2. Observe the UI.","Filters panel appears over the home screen, showing Sort, Price, Category, Max Calories, and Lifestyle sections.",Automate: key entry point to filters; simple and stable interaction.
+JS_FILTER_002,Verify selecting sort option updates selection state,Home - Filters,Medium,Filters panel is open.,"1. In the Sort section, tap each option (Android's favorite, Rating, Alphabetical) one by one.
+2. Observe the visual state.",Only the selected sort option is visually highlighted and previous selection is cleared.,Automate: discrete logic; good fit for UI automation.
+JS_FILTER_003,Verify selecting price filter updates selection state,Home - Filters,Medium,Filters panel is open.,"1. In the Price section, tap on a price range (for example, $$$).
+2. Observe the selected pill.",The selected price range pill is highlighted and remains selected until changed.,Automate: pill selection is straightforward and useful to guard.
+JS_FILTER_004,Verify selecting category filter pill updates selection state,Home - Filters,Medium,Filters panel is open.,"1. In the Category section, tap one or more category pills (for example, Nuts, Desserts).
+2. Observe the visual state.",Selected category pills are highlighted to indicate active selection.,Automate: pill-selection logic reused across filters; good candidate for reusable helper.
+JS_FILTER_005,Verify Max Calories slider can be adjusted,Home - Filters,Medium,Filters panel is open.,"1. Drag the Max Calories slider handle to a different position.
+2. Observe the slider thumb and scale.",Slider thumb moves smoothly and stays at the new position without UI glitches.,Manual: slider gestures harder to stabilize quickly; covered via manual sanity check.
+JS_FILTER_006,Verify selecting lifestyle filter pill updates selection state,Home - Filters,Medium,Filters panel is open.,"1. In the Lifestyle section, tap one or more lifestyle pills (for example, Gluten-free, Dairy-free, Sweet).
+2. Observe the visual state.",Selected lifestyle pills are highlighted to indicate active selection.,Automate: same pattern as other pills; efficient to include in filter automation.
+JS_FILTER_007,Verify applying filters reflects on home screen chips,Home - Filters,High,"Users have selected filters (for example, Gluten-free, Dairy-free, Sweet, Savory) in Filters panel.","1. Apply the selected filters and close the Filters panel.
+2. Observe the filter chips at the top of the home screen.","Applied filters are reflected as chips on the Home screen, and selected values are visually consistent with filter selections.",Automate: connects filter selection to home state; critical linkage to validate.
+JS_FILTER_008,Verify closing filters panel without changes keeps previous filter state,Home - Filters,Low,Filters panel is open with existing filters already applied.,"1. Tap the close (X) icon without changing any filter.
+2. Observe the filter chips on the home screen.",Filters panel closes and previously applied filter chips remain visible and unchanged on the home screen.,Manual: minor state-retention behavior; quick to validate manually.
+JS_CART_001,Navigate to My Cart tab from bottom navigation,My Cart,High,App is launched and any tab is visible.,"1. Tap the My Cart tab in bottom navigation.
+2. Observe the screen transition.","My Cart screen opens without crash, and the bottom navigation highlights the Cart tab with cart UI elements displayed.",Automate: critical navigation path into checkout flow.
+JS_CART_002,Verify cart screen displays order items correctly,My Cart,High,My Cart screen is open with preloaded items.,"1. Observe the order list.
+2. Verify visible items and quantities.","Cart displays preloaded items with product name, image, price, and quantity controls correctly. Items appear as static default entries (as observed in current build).",Automate: ensures main cart structure is intact; high regression value.
+JS_CART_003,Verify quantity can be incremented for cart items,My Cart,High,My Cart screen is open.,"1. Tap plus icon for any cart item.
+2. Observe the quantity value update.",Selected item quantity increases by one and the cart subtotal/total updates accordingly.,Automate: core cart math behavior; important for regression.
+JS_CART_004,Verify quantity can be decremented for cart items,My Cart,High,My Cart screen is open.,"1. Tap minus icon for any cart item.
+2. Observe the quantity value update.",Quantity decreases by one per tap and does not go below minimum allowed value; no negative or invalid values are displayed.,Automate: complements increment test and validates boundary behavior.
+JS_CART_005,Verify item price and order summary update after quantity change,My Cart,High,My Cart screen is open and an item quantity is changed.,"1. Increase or decrease quantity for a cart item.
+2. Observe item total, subtotal, and total summary values.","Item total, subtotal, and overall cart total update correctly based on quantity changes, and values remain consistent without mismatch or calculation errors.",Automate: key business logic check for cart totals.
+JS_CART_006,Verify Checkout button is visible and accessible,My Cart,High,My Cart screen is open.,"1. Scroll if needed to the Summary section.
+2. Observe the Checkout button.","Checkout button is visible, enabled, and tappable from the cart screen.",Automate: critical CTA; presence and enabled state must be stable.
+JS_CART_007,Verify checkout action performs expected navigation or response,My Cart,High,My Cart screen is open and Checkout button is visible.,"1. Tap the Checkout button.
+2. Observe the app response.","On tapping Checkout, either expected navigation is triggered (if implemented) or no action occurs without any crash, freeze, or unexpected UI behavior.",Automate: automated check documents and guards behavior even for a no-op build.
+JS_CART_008,Verify Inspired by your cart section is visible,My Cart,Low,My Cart screen is open.,"1. Scroll to the recommendation section near the bottom.
+2. Observe the section content.",Inspired by your cart recommendation section is displayed with snack cards.,Manual: recommendation visuals; not critical for first automation pass.
+JS_SEARCH_001,Navigate to Search tab from bottom navigation,Search,High,App is launched and home tab is visible.,"1. Tap the Search tab in bottom navigation.
+2. Observe the screen transition.",Search screen opens and bottom navigation highlights the Search tab.,Automate: critical navigation to search; simple stable interaction.
+JS_SEARCH_002,Verify Search tab landing screen displays categories and lifestyles,Search,High,Search tab is open.,"1. Observe the Search screen content without tapping the search bar.
+2. Check sections visible.","Categories section (Chips & crackers, Fruit snacks, Desserts, Nuts) and Lifestyles section (Organic, Gluten Free, Paleo, Vegan) are displayed with images.",Automate: validates core landing content of the search tab; high regression value.
+JS_SEARCH_003,Verify tapping search bar opens search input with recent and popular searches,Search,High,Search tab is open.,"1. Tap the search bar at the top of the Search screen.
+2. Observe the displayed content.","Search input is activated, keyboard is displayed, and sections for Recent and Popular searches are visible without UI issues.",Automate: key entry point to search flow; stable and important to validate.
+JS_SEARCH_004,Verify recent searches are displayed when search bar is tapped,Search,Medium,Search bar is active.,"1. Tap the search bar.
+2. Observe the Recent searches section.","Recent search terms (for example, Cheese, Apple Sauce) are displayed under the Recent searches heading.",Automate: recent search state is easy to validate when state is seeded.
+JS_SEARCH_005,Verify popular searches are displayed when search bar is tapped,Search,Medium,Search bar is active.,"1. Tap the search bar.
+2. Observe the Popular searches section.","Popular search terms (for example, Organic, Gluten Free, Paleo) are displayed under the Popular searches heading.",Automate: static popular content is straightforward to assert.
+JS_SEARCH_006,Verify typing a valid search term returns relevant results,Search,High,Search bar is active.,"1. Tap the search bar.
+2. Type a valid search term (for example, Apple Sauce).
+3. Observe the search results.","Search results display relevant items matching the entered keyword, with correct name, image, and price, without crash or delay.",Automate: core search functionality; direct regression value.
+JS_SEARCH_007,Verify search result count is displayed correctly,Search,Medium,Search results are shown for a valid term.,"1. Search for a term that returns results (for example, Apple Sauce).
+2. Observe the result count label.",Result count label is displayed and aligns with the number of visible results returned for the search query.,Automate: simple assertion on count label; good regression guard.
+JS_SEARCH_008,Verify tapping a search result opens the snack detail page,Search,High,Search results are displayed.,"1. Tap on a search result item.
+2. Observe the resulting page.","Snack detail page opens for the selected result showing name, price, image, and Add to Cart.",Automate: validates the critical path from search to product detail.
+JS_SEARCH_009,Verify searching with a term that returns no results shows empty state,Search,High,Search bar is active.,"1. Type a search term that does not match any snack (for example, Prganic).
+2. Observe the screen.","Appropriate empty state UI is displayed (e.g., placeholder/illustration), and application remains stable without error or crash.",Automate: empty state must not crash and should guide user gracefully; critical regression guard.
+JS_SEARCH_010,Verify back navigation from search results returns to search landing,Search,Medium,Search results are displayed.,"1. Tap the back arrow from the search results screen.
+2. Observe the screen transition.",User is navigated back to the Search tab landing screen with categories and lifestyles visible.,Manual: quick to verify manually; medium regression risk.
+JS_SEARCH_011,Verify category tile tap on search landing navigates or responds correctly,Search,Medium,Search tab is open with categories visible.,"1. Tap on a category tile (for example, Chips & crackers).
+2. Observe the response.","Tapping category tile triggers corresponding navigation or filtering (if implemented). Otherwise, no action is observed, and the application remains stable without crash.",Manual: currently appears non-functional in this build; document as known limitation.
+JS_SEARCH_012,Verify lifestyle tile tap on search landing navigates or responds correctly,Search,Medium,Search tab is open with lifestyles visible.,"1. Tap on a lifestyle tile (for example, Organic).
+2. Observe the response.","Tapping lifestyle tile triggers expected navigation or filtering (if implemented). If not implemented, no action is observed without any crash or unexpected behavior.",Manual: currently appears non-functional in this build; document as known limitation.
+,,,,,,,

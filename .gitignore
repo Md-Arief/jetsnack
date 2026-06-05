@@ -1,0 +1,15 @@
+# Build and local run artifacts (git only — you may still zip these for interview demos; see README)
+target/
+test-output/
+
+# IDE (optional — uncomment if you prefer a minimal zip)
+# .classpath
+# .project
+# .settings/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local overrides (keep template in repo instead)
+src/test/resources/config/android-capabilities.local.properties

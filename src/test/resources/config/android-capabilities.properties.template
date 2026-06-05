@@ -1,0 +1,12 @@
+platformName=Android
+automationName=UiAutomator2
+deviceName=real-device
+udid=<your-device-udid-from-adb-devices>
+appPackage=com.example.jetsnack
+appActivity=com.example.jetsnack.ui.MainActivity
+noReset=true
+appium.server.url=http://127.0.0.1:4723
+
+# Suite-level adb install/uninstall (optional)
+app.apk=apps/jetsnack.apk
+app.uninstall.after.suite=true

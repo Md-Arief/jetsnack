@@ -1,0 +1,33 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="JetSnack Android Suite" parallel="false">
+  <listeners>
+    <listener class-name="io.qameta.allure.testng.AllureTestNg"/>
+    <listener class-name="com.jetsnack.app.listeners.TestReportListener"/>
+    <listener class-name="com.jetsnack.app.listeners.AppSuiteListener"/>
+  </listeners>
+  <test name="Home">
+    <classes>
+      <class name="com.jetsnack.app.tests.HomePageTest"/>
+    </classes>
+  </test>
+  <test name="Snack Detail">
+    <classes>
+      <class name="com.jetsnack.app.tests.SnackDetailTest"/>
+    </classes>
+  </test>
+  <test name="Filters">
+    <classes>
+      <class name="com.jetsnack.app.tests.FilterTest"/>
+    </classes>
+  </test>
+  <test name="My Cart">
+    <classes>
+      <class name="com.jetsnack.app.tests.CartTest"/>
+    </classes>
+  </test>
+  <test name="Search">
+    <classes>
+      <class name="com.jetsnack.app.tests.SearchTest"/>
+    </classes>
+  </test>
+</suite>

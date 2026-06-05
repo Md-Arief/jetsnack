@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>JetSnack Deep Notes</title>
+  <style>
+@page { size: A4; margin: 12mm 14mm; }
+body { font-family: Segoe UI, Calibri, Arial, sans-serif; font-size: 9pt; line-height: 1.35; color: #1a1a1a; }
+h1 { font-size: 16pt; color: #0d47a1; border-bottom: 2px solid #0d47a1; padding-bottom: 4px; margin-top: 0; }
+h2 { font-size: 11pt; color: #1565c0; border-bottom: 1px solid #ccc; margin-top: 16px; page-break-after: avoid; }
+h3 { font-size: 10pt; color: #333; margin-top: 10px; page-break-after: avoid; }
+blockquote { background: #fff8e1; border-left: 4px solid #ffc107; margin: 8px 0; padding: 6px 10px; font-size: 8.5pt; }
+code { font-family: Consolas, monospace; font-size: 8pt; background: #f5f5f5; padding: 1px 3px; }
+pre { background: #f5f5f5; border: 1px solid #ddd; padding: 8px; font-size: 7.5pt; white-space: pre-wrap; }
+table { border-collapse: collapse; width: 100%; font-size: 8pt; margin: 6px 0 10px 0; page-break-inside: avoid; }
+th, td { border: 1px solid #bbb; padding: 3px 6px; text-align: left; vertical-align: top; }
+th { background: #e3f2fd; }
+ul, ol { margin: 4px 0 8px 18px; }
+li { margin-bottom: 2px; }
+hr { border: none; border-top: 1px solid #ddd; margin: 12px 0; }
+strong { color: #0d47a1; }
+</style>
+</head>
+<body>
+<h1 id="jetsnack-test-automation-deep-repository-notes">JetSnack Test Automation — Deep Repository Notes</h1>
+<blockquote>
+<p><strong>Purpose:</strong> Complete offline reference for interview recall. You will not have the repo open — this document explains every layer, file, test, locator, data value, design decision, and known gap.</p>
+</blockquote>
+<p><strong>Project:</strong> <code>com.jetsnack.app</code> (Maven artifact)<br />
+<strong>App under test:</strong> JetSnack sample app — <code>com.example.jetsnack</code><br />
+<strong>Last known run:</strong> 31 automated tests, 31 passed, 0 failed (~587 seconds / ~10 min on physical device)</p>
+<hr />
+<h2 id="table-of-contents">Table of Contents</h2>
+<ol>
+<li><a href="#1-what-this-project-is">What This Project Is</a></li>
+<li><a href="#2-repository-tree-every-file-explained">Repository Tree (Every File Explained)</a></li>
+<li><a href="#3-maven--dependencies-pomxml">Maven &amp; Dependencies (<code>pom.xml</code>)</a></li>
+<li><a href="#4-configuration-system">Configuration System</a></li>
+<li><a href="#5-execution-flow-end-to-end">Execution Flow (End to End)</a></li>
+<li><a href="#6-framework-core-srcmainjava">Framework Core (<code>src/main/java</code>)</a></li>
+<li><a href="#7-test-infrastructure">Test Infrastructure (<code>src/test/java</code> — base, listeners, report)</a></li>
+<li><a href="#8-page-objects--full-breakdown">Page Objects — Full Breakdown</a></li>
+<li><a href="#9-data-classes--every-constant">Data Classes — Every Constant</a></li>
+<li><a href="#10-all-31-tests--what-each-one-does">All 31 Tests — What Each One Does</a></li>
+<li><a href="#11-csv-requirements-mapping-42-cases">CSV Requirements Mapping (42 cases)</a></li>
+<li><a href="#12-locator-inventory">Locator Inventory</a></li>
+<li><a href="#13-known-app-limitations--how-you-handled-them">Known App Limitations &amp; How You Handled Them</a></li>
+<li><a href="#14-reporting-pipeline">Reporting Pipeline</a></li>
+<li><a href="#15-design-tradeoffs-you-made">Design Tradeoffs You Made</a></li>
+<li><a href="#16-how-to-run-from-scratch-no-repo">How To Run From Scratch (No Repo)</a></li>
+<li><a href="#17-interview-recall--mental-model">Interview Recall — Mental Model</a></li>
+</ol>
+<hr />
+<h2 id="1-what-this-project-is">1. What This Project Is</h2>
+<h3 id="assignment-goal">Assignment goal</h3>
+<p>Build an Android UI test automation framework for the <strong>JetSnack</strong> app and automate test cases from <code>jetsnack_final_tc's.csv</code>.</p>
+<h3 id="what-you-delivered">What you delivered</h3>
+<ul>
+<li>A <strong>Maven + Java 17</strong> project using <strong>Appium 2</strong>, <strong>UiAutomator2</strong>, <strong>TestNG</strong>, and <strong>Allure</strong></li>
+<li><strong>Page Object Model</strong> with clear separation: tests assert, pages interact, framework manages driver/config</li>
+<li><strong>31 automated UI tests</strong> across 5 modules, each mapped to a CSV ID via <code>@Test(description = "JS_...")</code></li>
+<li><strong>Smoke suite</strong> (5 tests, one per module) for quick validation</li>
+<li><strong>Dual reporting:</strong> Allure (primary) + TestNG HTML with step-level PASS/FAIL logs</li>
+<li><strong>README</strong> with reviewer quick-start, troubleshooting, and demo packaging guidance</li>
+</ul>
+<h3 id="architecture-in-one-line">Architecture in one line</h3>
+<pre><code>TestNG test → Page object method → BasePage (wait/click/scroll) → DriverManager → Appium → Android device
+</code></pre>
+<h3 id="package-root">Package root</h3>
+<p>All code lives under <code>com.jetsnack.app</code>:
+- <code>com.jetsnack.app.config</code> — configuration
+- <code>com.jetsnack.app.driver</code> — driver lifecycle, adb
+- <code>com.jetsnack.app.pages</code> — BasePage in main; screen pages in test
+- <code>com.jetsnack.app.utils</code> — waits, screenshots
+- <code>com.jetsnack.app.base</code> — BaseTest
+- <code>com.jetsnack.app.tests</code> — test classes
+- <code>com.jetsnack.app.data</code> — test constants
+- <code>com.jetsnack.app.listeners</code> — TestNG hooks
+- <code>com.jetsnack.app.report</code> — Allure + ReportLog</p>
+<hr />
+<h2 id="2-repository-tree-every-file-explained">2. Repository Tree (Every File Explained)</h2>
+<pre><code>com.jetsnack.app/
+├── pom.xml                          # Maven build, dependencies, Surefire, Allure plugin
+├── README.md                        # Reviewer guide, setup, run, reporting, troubleshooting
+├── .gitignore                       # Ignores target/, test-output/, local config overrides
+│
+├── docs/
+│   ├── JetSnack-Interview-Cheat-Sheet.pdf/html
+│   ├── JetSnack-Interview-QA-Cheat-Sheet.pdf/html
+│   └── JetSnack-Repo-Deep-Notes.md  # THIS FILE
+│
+├── src/main/java/com/jetsnack/app/
+│   ├── config/
+│   │   └── ConfigReader.java        # Load android-capabilities.properties + -D overrides
+│   ├── driver/
+│   │   ├── AdbLocator.java          # Find adb.exe on PATH or ANDROID_HOME
+│   │   ├── AppLifecycle.java        # adb force-stop after each test
+│   │   ├── AppPackageManager.java   # adb install/uninstall APK at suite level
+│   │   ├── DriverFactory.java       # Build UiAutomator2Options, create AndroidDriver
+│   │   └── DriverManager.java       # ThreadLocal driver holder, quit + force-stop
+│   ├── pages/
+│   │   └── BasePage.java            # Shared waits, click, scroll, UiAutomator helpers
+│   └── utils/
+│       ├── ScreenshotUtils.java     # Save failure PNG to test-output/screenshots/
+│       └── WaitUtils.java           # Explicit wait 15s, poll 500ms
+│
+├── src/main/resources/
+│   └── logback.xml                  # Console logging: INFO for project, WARN for Appium/Selenium
+│
+├── src/test/java/com/jetsnack/app/
+│   ├── base/
+│   │   └── BaseTest.java            # @BeforeMethod driver start, @AfterMethod screenshot + quit
+│   ├── data/
+│   │   ├── CartData.java
+│   │   ├── FilterData.java
+│   │   ├── HomeFeedData.java
+│   │   ├── SearchData.java
+│   │   └── SnackDetailData.java
+│   ├── listeners/
+│   │   ├── AppSuiteListener.java    # Suite start: install APK; suite end: uninstall
+│   │   └── TestReportListener.java  # Push @Test description into Allure test name
+│   ├── pages/
+│   │   ├── CartPage.java
+│   │   ├── FiltersPage.java
+│   │   ├── HomePage.java
+│   │   ├── SearchPage.java
+│   │   └── SnackDetailPage.java
+│   ├── report/
+│   │   ├── AllureReporter.java      # Attach failure screenshot bytes to Allure
+│   │   └── ReportLog.java           # PASS/FAIL step lines in TestNG HTML
+│   └── tests/
+│       ├── CartTest.java            # 7 tests
+│       ├── FilterTest.java          # 7 tests
+│       ├── HomePageTest.java        # 4 tests
+│       ├── SearchTest.java          # 9 tests
+│       └── SnackDetailTest.java     # 4 tests
+│
+└── src/test/resources/
+    ├── testng.xml                   # Full regression suite (5 test blocks)
+    ├── testng-smoke.xml             # Smoke only (groups=smoke)
+    ├── allure.properties            # allure.results.directory=target/allure-results
+    ├── config/
+    │   ├── android-capabilities.properties          # Active config (placeholder udid in repo)
+    │   └── android-capabilities.properties.template
+    ├── apps/
+    │   ├── jetsnack.apk             # App binary (reviewer adds)
+    │   └── README.txt
+    └── testdata/
+        └── jetsnack_final_tc's.csv  # 42 test case requirements
+</code></pre>
+<p><strong>Generated at runtime (not in git):</strong>
+- <code>target/</code> — compiled classes, allure-results, surefire reports
+- <code>test-output/</code> — TestNG HTML, emailable-report.html, failure screenshots</p>
+<hr />
+<h2 id="3-maven-dependencies-pomxml">3. Maven &amp; Dependencies (<code>pom.xml</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java</td>
+<td>17 (<code>maven.compiler.release</code>)</td>
+</tr>
+<tr>
+<td>Appium Java Client</td>
+<td>9.4.0</td>
+</tr>
+<tr>
+<td>Selenium</td>
+<td>4.26.0</td>
+</tr>
+<tr>
+<td>TestNG</td>
+<td>7.10.2</td>
+</tr>
+<tr>
+<td>Allure</td>
+<td>2.29.1</td>
+</tr>
+<tr>
+<td>SLF4J</td>
+<td>2.0.16</td>
+</tr>
+<tr>
+<td>Logback</td>
+<td>1.5.12</td>
+</tr>
+<tr>
+<td>Commons Lang3</td>
+<td>3.17.0</td>
+</tr>
+<tr>
+<td>Surefire</td>
+<td>3.5.2</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Important pom details:</strong>
+- Appium dependency <strong>excludes</strong> Selenium artifacts from Appium's transitive deps, then pulls Selenium 4.26 explicitly — avoids version conflicts
+- <strong>Surefire</strong> default suite: <code>src/test/resources/testng.xml</code>
+- Surefire sets system property <code>allure.results.directory=target/allure-results</code>
+- <strong>Profile <code>testng-groups</code>:</strong> activates when <code>-Dgroups=smoke</code> is passed, filters tests by group
+- <strong>Allure Maven plugin:</strong> <code>mvn allure:serve</code> or <code>mvn allure:report</code></p>
+<p><strong>Maven commands to remember:</strong></p>
+<pre><code class="language-bash">mvn clean test                  # full 31 tests
+mvn test -Dgroups=smoke         # 5 smoke tests
+mvn test -Dtest=CartTest        # single class
+mvn allure:serve                # open Allure in browser
+mvn allure:report               # static HTML in target/site/allure-maven-plugin/
+</code></pre>
+<hr />
+<h2 id="4-configuration-system">4. Configuration System</h2>
+<h3 id="file-android-capabilitiesproperties">File: <code>android-capabilities.properties</code></h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value (template)</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>platformName</code></td>
+<td>Android</td>
+<td>OS</td>
+</tr>
+<tr>
+<td><code>automationName</code></td>
+<td>UiAutomator2</td>
+<td>Appium driver</td>
+</tr>
+<tr>
+<td><code>deviceName</code></td>
+<td>real-device</td>
+<td>Label (not critical for real devices)</td>
+</tr>
+<tr>
+<td><code>udid</code></td>
+<td><code>&lt;your-device-udid-from-adb-devices&gt;</code></td>
+<td><strong>Required</strong> — from <code>adb devices</code></td>
+</tr>
+<tr>
+<td><code>appPackage</code></td>
+<td>com.example.jetsnack</td>
+<td>App ID</td>
+</tr>
+<tr>
+<td><code>appActivity</code></td>
+<td>com.example.jetsnack.ui.MainActivity</td>
+<td>Launch activity</td>
+</tr>
+<tr>
+<td><code>noReset</code></td>
+<td>true</td>
+<td>Keep app data between sessions</td>
+</tr>
+<tr>
+<td><code>appium.server.url</code></td>
+<td>http://127.0.0.1:4723</td>
+<td>Appium server</td>
+</tr>
+<tr>
+<td><code>app.apk</code></td>
+<td>apps/jetsnack.apk</td>
+<td>Suite-level install path</td>
+</tr>
+<tr>
+<td><code>app.uninstall.after.suite</code></td>
+<td>true</td>
+<td>Remove app after full suite</td>
+</tr>
+</tbody>
+</table>
+<h3 id="configreader-behavior">ConfigReader behavior</h3>
+<ol>
+<li>Loads <code>config/android-capabilities.properties</code> from classpath</li>
+<li>Applies <strong>system property overrides</strong> for: udid, deviceName, appPackage, appActivity, app, app.apk, app.uninstall.after.suite, platformName, automationName, appium.server.url</li>
+<li><code>getRequired(key)</code> throws if value is blank, starts with <code>&lt;</code>, or udid is a known placeholder</li>
+<li>Default Appium URL if missing: <code>http://127.0.0.1:4723</code></li>
+</ol>
+<h3 id="driverfactory-capabilities-built">DriverFactory capabilities built</h3>
+<ul>
+<li>All required fields from config</li>
+<li><code>newCommandTimeout</code> = 120 seconds</li>
+<li><code>noReset</code> parsed as boolean if set</li>
+<li><code>app</code> capability set only if path is non-blank and doesn't start with <code>&lt;</code> (placeholder)</li>
+<li><strong>Implicit wait set to 0</strong> immediately after driver creation</li>
+</ul>
+<hr />
+<h2 id="5-execution-flow-end-to-end">5. Execution Flow (End to End)</h2>
+<h3 id="suite-level-once-per-testngxml-run">Suite level (once per testng.xml run)</h3>
+<pre><code>1. AppSuiteListener.onStart()
+   └─ If app.apk configured → AppPackageManager.installIfMissing(udid, appPackage, apkPath)
+      └─ adb pm path &lt;package&gt; to check installed
+      └─ If missing → adb install -r &lt;apk&gt;
+
+2. For each &lt;test&gt; block in testng.xml (Home → Detail → Filters → Cart → Search):
+   └─ For each @Test method in that class:
+      [see test level below]
+
+3. AppSuiteListener.onFinish()
+   └─ If app.uninstall.after.suite=true → adb uninstall com.example.jetsnack
+</code></pre>
+<h3 id="test-level-every-test-method">Test level (every @Test method)</h3>
+<pre><code>BaseTest.setUp() [@BeforeMethod alwaysRun=true]
+├─ new ConfigReader()
+├─ DriverFactory.createDriver(config)
+│  ├─ Build UiAutomator2Options
+│  ├─ new AndroidDriver(serverUrl, options)  → Appium launches app
+│  └─ driver.manage().timeouts().implicitlyWait(0)
+├─ DriverManager.setDriver(driver)
+└─ Log session ID
+
+[Test class @BeforeMethod if any]
+├─ HomePageTest: homePage.waitForHomeScreen()
+├─ CartTest: cart = CartPage.openFromHome()
+├─ FilterTest (filters group only): filters = FiltersPage.openFromHome()
+├─ SearchTest: search = SearchPage.openFromHome()
+└─ SnackDetailTest: detailPage = SnackDetailPage.openDefaultSnackFromHome()
+
+@Test method
+├─ Calls page object methods
+├─ Page methods use ReportLog.check/info for step logging
+└─ Assert.assertTrue(...) or similar
+
+[Test class @AfterMethod if any]
+└─ FilterTest (filters group): close filters panel; extra assert on JS_FILTER_001
+
+BaseTest.tearDown() [@AfterMethod alwaysRun=true]
+├─ If test FAILED and driver alive:
+│  ├─ ScreenshotUtils.captureFailure() → test-output/screenshots/&lt;Class&gt;_&lt;method&gt;_&lt;timestamp&gt;.png
+│  └─ AllureReporter.attachScreenshot(path)
+├─ DriverManager.quitDriver(config)
+│  ├─ driver.quit()
+│  └─ AppLifecycle.forceStopAfterSession(config) → adb shell am force-stop com.example.jetsnack
+└─ Clear config and driver references
+</code></pre>
+<h3 id="listeners-during-test">Listeners during test</h3>
+<ul>
+<li><strong>AllureTestNg</strong> — captures Allure metadata</li>
+<li><strong>TestReportListener.onTestStart</strong> — sets Allure test name from <code>@Test(description)</code></li>
+<li><strong>TestReportListener</strong> — logs description to TestNG Reporter</li>
+</ul>
+<hr />
+<h2 id="6-framework-core-srcmainjava">6. Framework Core (<code>src/main/java</code>)</h2>
+<h3 id="configreader">ConfigReader</h3>
+<ul>
+<li><strong>Single responsibility:</strong> load and validate capabilities</li>
+<li><strong>Placeholder detection for udid:</strong> rejects values like <code>&lt;your-device-udid-from-adb-devices&gt;</code>, <code>add-your-device-udid</code>, etc.</li>
+<li><strong>Runtime override example:</strong> <code>mvn test -Dudid=RF8M12345AB</code></li>
+</ul>
+<h3 id="driverfactory">DriverFactory</h3>
+<ul>
+<li>Creates <code>AndroidDriver</code> with <code>UiAutomator2Options</code></li>
+<li>Logs connection URL and udid</li>
+<li>Never sets implicit wait &gt; 0</li>
+</ul>
+<h3 id="drivermanager">DriverManager</h3>
+<ul>
+<li><code>ThreadLocal&lt;AndroidDriver&gt;</code> — one driver per thread (parallel-ready)</li>
+<li><code>getDriver()</code> throws <code>IllegalStateException</code> if not initialized</li>
+<li><code>quitDriver(config)</code> — always removes ThreadLocal entry, then force-stops app</li>
+</ul>
+<h3 id="applifecycle">AppLifecycle</h3>
+<ul>
+<li>Runs <strong>only after</strong> <code>driver.quit()</code>, never on session start</li>
+<li>Builds adb command: <code>adb -s &lt;udid&gt; shell am force-stop &lt;appPackage&gt;</code></li>
+<li>15 second timeout; logs success/warn on failure</li>
+<li>Gracefully skips if config is null or appPackage blank</li>
+</ul>
+<h3 id="apppackagemanager">AppPackageManager</h3>
+<ul>
+<li><strong>isInstalled:</strong> <code>adb shell pm path &lt;package&gt;</code> — looks for <code>package:</code> in output</li>
+<li><strong>installIfMissing:</strong> <code>adb install -r &lt;apk&gt;</code> with 120s timeout</li>
+<li><strong>uninstall:</strong> <code>adb uninstall &lt;package&gt;</code></li>
+<li><strong>resolveApkPath:</strong> tries (1) direct path, (2) project dir + relative path, (3) classpath resource copied to temp file</li>
+<li>Used exclusively by <code>AppSuiteListener</code> — independent of Appium sessions</li>
+</ul>
+<h3 id="adblocator">AdbLocator</h3>
+<ul>
+<li>Tries <code>adb</code> on PATH first (<code>adb version</code>)</li>
+<li>Falls back to: <code>%ANDROID_HOME%\platform-tools\adb.exe</code>, <code>%ANDROID_SDK_ROOT%\...</code>, <code>%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe</code></li>
+</ul>
+<h3 id="basepage-abstract">BasePage (abstract)</h3>
+<p>All page objects extend this. Key methods:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>waitForVisible(By)</code></td>
+<td>15s explicit wait for visibility</td>
+</tr>
+<tr>
+<td><code>waitForVisible(By, Duration)</code></td>
+<td>Custom timeout</td>
+</tr>
+<tr>
+<td><code>click(By)</code></td>
+<td>Wait clickable, then click</td>
+</tr>
+<tr>
+<td><code>sendKeys(By, text)</code></td>
+<td>Wait visible, clear, sendKeys</td>
+</tr>
+<tr>
+<td><code>isDisplayed(By)</code></td>
+<td>5s wait; returns false on any exception</td>
+</tr>
+<tr>
+<td><code>isTextVisible(String)</code></td>
+<td>Uses <code>textLocator(text)</code></td>
+</tr>
+<tr>
+<td><code>textLocator(String)</code></td>
+<td><code>UiSelector().text("...")</code> with escape</td>
+</tr>
+<tr>
+<td><code>textContainsLocator(String)</code></td>
+<td><code>UiSelector().textContains("...")</code></td>
+</tr>
+<tr>
+<td><code>scrollToTextContains(String)</code></td>
+<td>UiScrollable scrollIntoView, 20s wait</td>
+</tr>
+<tr>
+<td><code>scrollToSnackName(String)</code></td>
+<td>Same but exact text match for snack cards</td>
+</tr>
+<tr>
+<td><code>escapeUiAutomator(String)</code></td>
+<td>Escape <code>\</code> and <code>"</code> in selector strings</td>
+</tr>
+</tbody>
+</table>
+<h3 id="waitutils">WaitUtils</h3>
+<ul>
+<li><code>DEFAULT_TIMEOUT</code> = 15 seconds</li>
+<li><code>POLL_INTERVAL</code> = 500 ms</li>
+<li><code>waitForVisible(driver, locator)</code> — visibilityOfElementLocated</li>
+<li><code>waitForClickable(driver, locator)</code> — elementToBeClickable</li>
+</ul>
+<h3 id="screenshotutils">ScreenshotUtils</h3>
+<ul>
+<li>Directory: <code>test-output/screenshots/</code></li>
+<li>Filename: <code>{ClassName}_{methodName}_{yyyyMMdd-HHmmss}.png</code></li>
+<li>Uses <code>driver.getScreenshotAs(OutputType.BYTES)</code></li>
+<li>Returns absolute path or null on failure</li>
+</ul>
+<hr />
+<h2 id="7-test-infrastructure">7. Test Infrastructure</h2>
+<h3 id="basetest">BaseTest</h3>
+<ul>
+<li>Fields: <code>protected ConfigReader config</code>, <code>protected AndroidDriver driver</code></li>
+<li>Every test class extends BaseTest</li>
+<li>Failure screenshot only when <code>result.getStatus() == ITestResult.FAILURE</code></li>
+</ul>
+<h3 id="testreportlistener">TestReportListener</h3>
+<pre><code class="language-java">onTestStart: if description not blank → Reporter.log + Allure.getLifecycle().updateTestCase(setName)
+</code></pre>
+<h3 id="appsuitelistener">AppSuiteListener</h3>
+<ul>
+<li>Disabled silently if <code>app.apk</code> blank or starts with <code>&lt;</code></li>
+<li>Uninstall skipped if <code>app.uninstall.after.suite=false</code></li>
+</ul>
+<h3 id="reportlog">ReportLog</h3>
+<ul>
+<li><code>check(message, passed)</code> → logs <code>PASS | message</code> or <code>FAIL | message</code> to TestNG HTML</li>
+<li><code>info(message)</code> → plain log line</li>
+<li>Visible in <code>test-output/index.html</code> under "Messages" for each test</li>
+</ul>
+<h3 id="allurereporter">AllureReporter</h3>
+<ul>
+<li>Reads PNG file from disk, attaches as <code>"Failure screenshot"</code> with MIME <code>image/png</code></li>
+</ul>
+<hr />
+<h2 id="8-page-objects-full-breakdown">8. Page Objects — Full Breakdown</h2>
+<h3 id="homepage">HomePage</h3>
+<p><strong>Screen:</strong> Home / feed tab (bottom nav HOME)</p>
+<p><strong>Locators:</strong>
+| Name | Strategy | Value |
+|------|----------|-------|
+| BOTTOM_NAV_HOME | UiAutomator description | <code>"HOME"</code> |
+| BOTTOM_NAV_SEARCH | UiAutomator description | <code>"SEARCH"</code> |
+| BOTTOM_NAV_CART | UiAutomator description | <code>"MY CART"</code> |
+| BOTTOM_NAV_PROFILE | UiAutomator description | <code>"PROFILE"</code> |
+| FILTERS_ICON | accessibilityId | <code>"Filters"</code> |</p>
+<p><strong>Category headings validated (JS_HOME_003/004):</strong>
+1. Android
+2. Popular on Jetsnack
+3. WFH
+4. Newly Added
+5. Only on Jetsnack</p>
+<p><strong>Key methods:</strong>
+- <code>waitForHomeScreen()</code> — waits for HOME in bottom nav
+- <code>isBottomNavigationVisible()</code> — checks all 4 nav items
+- <code>isHomeTabSelected()</code> — HOME visible/selected
+- <code>isAnyHomeCategoryTitleVisible()</code> — any category heading on screen
+- <code>areAllHomeCategoriesVisible()</code> — scrolls to each heading
+- <code>hasSnackCardsVisibleForCategory(heading)</code> — uses <code>HomeFeedData.expectedSnacksFor()</code> to find correct snack per section (avoids false pass from leftover snack on screen)
+- <code>openSnackByName(name)</code> — scroll + click text
+- <code>openFiltersPanel()</code> — click Filters icon
+- <code>openCartTab()</code> / <code>openSearchTab()</code> — bottom nav
+- <code>verifyAndTapHomeFilterShortcuts(labels)</code> — JS_FILTER_007</p>
+<p><strong>Navigation factory used by other pages:</strong>
+- CartPage, SearchPage, FiltersPage all call <code>HomePage.waitForHomeScreen()</code> first</p>
+<hr />
+<h3 id="snackdetailpage">SnackDetailPage</h3>
+<p><strong>Screen:</strong> Product detail after tapping a snack card</p>
+<p><strong>Locators:</strong>
+| Name | Strategy | Value |
+|------|----------|-------|
+| SEE_MORE | UiAutomator text | <code>"SEE MORE"</code> |
+| ADD_TO_CART | UiAutomator className+instance | <code>android.widget.Button</code> instance(1) |
+| INCREASE_QTY | accessibilityId | <code>"Increase"</code> |
+| DECREASE_QTY | accessibilityId | <code>"Decrease"</code> |
+| SNACK_IMAGE | className | <code>android.view.View</code> (Compose renders as View) |</p>
+<p><strong>Default test snack:</strong> Cupcake (via <code>SnackDetailData.DEFAULT_SNACK</code>)</p>
+<p><strong>Key methods:</strong>
+- <code>openDefaultSnackFromHome()</code> — static factory: Home → tap Cupcake → wait for detail
+- <code>isDetailScreenOpenForSnack(name)</code> — name visible + (SEE MORE or ADD TO CART)
+- <code>isSnackInformationDisplayed(name, tagline, price)</code> — name, tagline, price, image
+- <code>isPriceDisplayed(price)</code> — fallback: split ₹ and amount if full string not found
+- <code>canAdjustQuantity()</code> — qty 1 → tap + → qty 2 → tap - → qty 1
+- <code>isAddToCartTappableWithNoSideEffect(snackName)</code> — visible, enabled, tap, verify still on detail, qty still 1
+- <code>scrollToQtySection()</code> — scrollToTextContains("Qty")
+- <code>scrollToSeeMoreIfNeeded()</code> — optional scroll for SEE MORE</p>
+<p><strong>Known limitation handling:</strong>
+After ADD TO CART tap, verifies: still on detail, quantity unchanged at 1, button still visible. Logs: <code>KNOWN LIMITATION: ADD TO CART tap does not add items or navigate</code></p>
+<hr />
+<h3 id="filterspage">FiltersPage</h3>
+<p><strong>Screen:</strong> Filters overlay panel from home</p>
+<p><strong>Locators:</strong>
+| Name | Strategy | Value |
+|------|----------|-------|
+| FILTERS_ICON | accessibilityId | <code>"Filters"</code> |
+| CLOSE_BUTTON | accessibilityId | <code>"Close"</code> |
+| PANEL_TITLE | UiAutomator text | <code>"Filters"</code> |
+| MAX_CALORIES_SLIDER | UiAutomator className | <code>android.widget.SeekBar</code> |</p>
+<p><strong>Panel sections (FilterData.PANEL_SECTIONS):</strong> Sort, Price, Category, Max Calories, LifeStyle</p>
+<p><strong>Key methods:</strong>
+- <code>openFromHome()</code> — Home → tap Filters → waitForPanel
+- <code>isPanelOpenWithAllSections()</code> — title + scroll to each section label
+- <code>scrollToPanelTop()</code> — scrollToBeginning + scroll Close into view
+- <code>selectSortOption(label)</code> / <code>isSortOptionVisible(label)</code>
+- <code>selectPill(label)</code> / <code>isPillVisible(label)</code> — scroll + click text
+- <code>adjustMaxCaloriesSlider()</code> — W3C Actions drag 25%→85% of slider width
+- <code>closePanel()</code> — click Close
+- <code>isPanelClosed()</code> — Filters icon visible on home again</p>
+<p><strong>Slider implementation detail:</strong>
+Uses <code>PointerInput</code> TOUCH + <code>Sequence</code>: pointerDown at startX, move over 500ms, pointerUp. Y = vertical center of slider rect.</p>
+<hr />
+<h3 id="cartpage">CartPage</h3>
+<p><strong>Screen:</strong> My Cart tab</p>
+<p><strong>Locators:</strong>
+| Name | Strategy | Value |
+|------|----------|-------|
+| INCREASE_QTY | UiAutomator description+instance | <code>"Increase"</code> instance(0) — first line item |
+| DECREASE_QTY | UiAutomator description+instance | <code>"Decrease"</code> instance(0) |
+| REMOVE_ITEM_BUTTON | UiAutomator className+instance | <code>android.widget.Button</code> instance(0) |
+| SHIPPING_AMOUNT | UiAutomator text | <code>"₹3.69"</code> |
+| CHECKOUT | UiAutomator text | <code>"Checkout"</code> |
+| MY CART nav | UiAutomator description | <code>"MY CART"</code> |</p>
+<p><strong>Preloaded cart (from JetSnack SnackRepo):</strong>
+| Item | Initial Qty |
+|------|-------------|
+| Gingerbread | 2 |
+| Ice Cream Sandwich | 3 |
+| KitKat | 1 |</p>
+<p><strong>Key methods:</strong>
+- <code>openFromHome()</code> — Home → MY CART tab → waitForCartScreen
+- <code>isCartScreenOpen()</code> — "Order" header fragment + MY CART nav
+- <code>isCartStructureComplete()</code> — items, qty labels, +/- controls, remove, Summary, Subtotal
+- <code>incrementGingerbreadQuantity()</code> — counts visible <code>"2"</code> on screen before; taps Increase up to 6 times until no <code>"2"</code> visible (Gingerbread was only item with qty 2)
+- <code>decrementGingerbreadQuantity()</code> — same pattern
+- <code>tapCartControl(locator)</code> — click with fallback to W3C tap at element center if click fails
+- <code>didOrderSummaryChangeAfterItemRemoved()</code> — read subtotal/total before → remove first item (Gingerbread) → verify removed, subtotal changed, total changed, shipping ₹3.69 unchanged
+- <code>summaryAmounts()</code> — collects all visible ₹ texts, takes <strong>last 3</strong> as subtotal/shipping/total (avoids confusing item line prices)
+- <code>tapCheckoutWithNoNavigationExpected()</code> — tap Checkout, verify still on cart</p>
+<p><strong>Clever qty validation:</strong>
+Uses <code>countVisibleExactText("2")</code> across all elements — only Gingerbread has qty 2, so increment/decrement success = zero visible "2" on cart. Retries up to 6 times because sample app sometimes ignores tap.</p>
+<hr />
+<h3 id="searchpage">SearchPage</h3>
+<p><strong>Screen:</strong> Search tab</p>
+<p><strong>Locators:</strong>
+| Name | Strategy | Value |
+|------|----------|-------|
+| CATEGORIES_TITLE | UiAutomator text | <code>"Categories"</code> |
+| SEARCH_BAR | XPath | <code>//android.widget.EditText/android.view.View</code> |
+| SEARCH_INPUT | className | <code>android.widget.EditText</code> |
+| BACK_FROM_SEARCH | accessibilityId | <code>"Back"</code> |
+| EMPTY_STATE_IMAGE | UiAutomator className+instance | <code>android.view.View</code> instance(9) |
+| NO_MATCHES_TEXT | UiAutomator text | <code>No matches for "organix"</code> (curly quotes) |
+| NO_MATCHES_SUGGESTED | UiAutomator text | <code>"Try broadening your search"</code> |</p>
+<p><strong>Key methods:</strong>
+- <code>openFromHome()</code> — Home → SEARCH tab
+- <code>isLandingCategoriesAndLifestylesVisible()</code> — all category tiles + lifestyle tiles
+- <code>tapSearchBar()</code> — click search bar wrapper
+- <code>typeSearchQuery(query)</code> — wait EditText, clear, sendKeys
+- <code>searchFor(query)</code> — tap + type
+- <code>areSearchResultsDisplayedForValidTerm()</code> — search "Apple Sauce", verify "Apple sauce", tagline, ₹2.99
+- <code>isSearchResultCountCorrect()</code> — verify <code>"1 items"</code> label
+- <code>openSearchResultAndVerifyDetail()</code> — tap result → SnackDetailPage validations
+- <code>isNoResultsEmptyStateDisplayed()</code> — search "organix", dismiss keyboard, verify image + message + suggestion
+- <code>dismissKeyboard()</code> — <code>driver.hideKeyboard()</code> with catch</p>
+<p><strong>Note:</strong> Valid search term is <code>"Apple Sauce"</code> but displayed snack name is <code>"Apple sauce"</code> (case difference — search is case-insensitive).</p>
+<hr />
+<h2 id="9-data-classes-every-constant">9. Data Classes — Every Constant</h2>
+<h3 id="snackdetaildata">SnackDetailData</h3>
+<table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DEFAULT_SNACK</td>
+<td>Cupcake</td>
+</tr>
+<tr>
+<td>DEFAULT_TAGLINE</td>
+<td>A tag line</td>
+</tr>
+<tr>
+<td>DEFAULT_PRICE</td>
+<td>₹2.99</td>
+</tr>
+</tbody>
+</table>
+<h3 id="homefeeddata">HomeFeedData</h3>
+<p>Maps category heading → expected snacks (from JetSnack SnackRepo source logic):</p>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Expected snacks (any one visible = pass)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Android</td>
+<td>Cupcake, Donut, Oreo</td>
+</tr>
+<tr>
+<td>Popular on Jetsnack</td>
+<td>Chips, Pretzels, Smoothies, Popcorn, Almonds</td>
+</tr>
+<tr>
+<td>WFH</td>
+<td>Cupcake, Donut, Gingerbread, Oreo</td>
+</tr>
+<tr>
+<td>Newly Added</td>
+<td>Chips, Pretzels, Smoothies, Popcorn, Almonds</td>
+</tr>
+<tr>
+<td>Only on Jetsnack</td>
+<td>Cupcake, KitKat, Nougat, Oreo</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Why this matters:</strong> Popular/Newly Added use <code>snacks.subList(14,19)</code> in app source; other sections use <code>subList(0,13)</code>. Test tries each expected snack until one is found in that section — prevents passing because Cupcake from previous section is still on screen.</p>
+<h3 id="cartdata">CartData</h3>
+<table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ORDER_HEADER_FRAGMENT</td>
+<td>Order</td>
+</tr>
+<tr>
+<td>SUMMARY_HEADER</td>
+<td>Summary</td>
+</tr>
+<tr>
+<td>SUBTOTAL_LABEL</td>
+<td>Subtotal</td>
+</tr>
+<tr>
+<td>SHIPPING_LABEL</td>
+<td>Shipping</td>
+</tr>
+<tr>
+<td>SHIPPING_AMOUNT</td>
+<td>₹3.69</td>
+</tr>
+<tr>
+<td>CHECKOUT_BUTTON</td>
+<td>Checkout</td>
+</tr>
+<tr>
+<td>QTY_LABEL</td>
+<td>Qty</td>
+</tr>
+<tr>
+<td>PRIMARY_CART_ITEM</td>
+<td>Gingerbread</td>
+</tr>
+<tr>
+<td>GINGERBREAD_QTY_DEFAULT</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<h3 id="filterdata">FilterData</h3>
+<table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PANEL_SECTIONS</td>
+<td>Sort, Price, Category, Max Calories, LifeStyle</td>
+</tr>
+<tr>
+<td>SORT_OPTIONS</td>
+<td>Android's favorite (default), Rating, Alphabetical</td>
+</tr>
+<tr>
+<td>PRICE_OPTIONS</td>
+<td>$, $$, $$$, $$$$</td>
+</tr>
+<tr>
+<td>CATEGORY_OPTIONS</td>
+<td>Chips &amp; crackers, Fruit snacks, Desserts, Nuts</td>
+</tr>
+<tr>
+<td>LIFESTYLE_OPTIONS</td>
+<td>Organic, Gluten-free, Dairy-free, Sweet, Savory</td>
+</tr>
+<tr>
+<td>HOME_FILTER_SHORTCUTS</td>
+<td>Organic, Gluten-free, Dairy-free</td>
+</tr>
+<tr>
+<td>MAX_CALORIES_SECTION</td>
+<td>Max Calories</td>
+</tr>
+</tbody>
+</table>
+<h3 id="searchdata">SearchData</h3>
+<table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CATEGORY_TILES</td>
+<td>Chips &amp; crackers, Fruit snacks, Desserts, Nuts</td>
+</tr>
+<tr>
+<td>LIFESTYLE_TILES</td>
+<td>Organic, Gluten Free, Paleo, Vegan</td>
+</tr>
+<tr>
+<td>RECENT_SEARCH_TERMS</td>
+<td>Cheese, Apple Sauce</td>
+</tr>
+<tr>
+<td>POPULAR_SEARCH_TERMS</td>
+<td>Organic, Gluten Free, Paleo</td>
+</tr>
+<tr>
+<td>VALID_SEARCH_TERM</td>
+<td>Apple Sauce</td>
+</tr>
+<tr>
+<td>VALID_SEARCH_RESULT_SNACK</td>
+<td>Apple sauce</td>
+</tr>
+<tr>
+<td>VALID_SEARCH_TAGLINE</td>
+<td>A tag line</td>
+</tr>
+<tr>
+<td>VALID_SEARCH_PRICE</td>
+<td>₹2.99</td>
+</tr>
+<tr>
+<td>VALID_SEARCH_COUNT_LABEL</td>
+<td>1 items</td>
+</tr>
+<tr>
+<td>NO_RESULTS_TERM</td>
+<td>organix</td>
+</tr>
+<tr>
+<td>NO_RESULTS_MESSAGE</td>
+<td>No matches for "organix" (Unicode curly quotes \u201c \u201d)</td>
+</tr>
+<tr>
+<td>NO_RESULTS_SUGGESTED_TEXT</td>
+<td>Try broadening your search</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="10-all-31-tests-what-each-one-does">10. All 31 Tests — What Each One Does</h2>
+<h3 id="homepagetest-4-tests-beforemethod-waitforhomescreen">HomePageTest (4 tests) — <code>@BeforeMethod</code>: waitForHomeScreen</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Method</th>
+<th>Smoke</th>
+<th>What it validates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JS_HOME_001</td>
+<td>jsHome001_launchAppAndVerifyHomeScreenLoads</td>
+<td>✓</td>
+<td>All 4 bottom nav items visible (HOME, SEARCH, MY CART, PROFILE)</td>
+</tr>
+<tr>
+<td>JS_HOME_002</td>
+<td>jsHome002_verifyDefaultHomeTabSelected</td>
+<td></td>
+<td>HOME selected + at least one category title visible</td>
+</tr>
+<tr>
+<td>JS_HOME_003</td>
+<td>jsHome003_verifyHomeCategoriesDisplayed</td>
+<td></td>
+<td>Scroll to all 5 category headings</td>
+</tr>
+<tr>
+<td>JS_HOME_004</td>
+<td>jsHome004_verifySnacksVisibleUnderCategories</td>
+<td></td>
+<td>Each category has at least one expected snack from HomeFeedData</td>
+</tr>
+</tbody>
+</table>
+<h3 id="snackdetailtest-4-tests-beforemethod-open-cupcake-detail-from-home">SnackDetailTest (4 tests) — <code>@BeforeMethod</code>: open Cupcake detail from home</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Method</th>
+<th>Smoke</th>
+<th>What it validates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JS_DETAIL_001</td>
+<td>jsDetail001_openSnackDetailFromHome</td>
+<td>✓</td>
+<td>Detail open for Cupcake (name + SEE MORE or ADD TO CART)</td>
+</tr>
+<tr>
+<td>JS_DETAIL_002</td>
+<td>jsDetail002_verifySnackInformationOnDetail</td>
+<td></td>
+<td>Name, tagline "A tag line", ₹2.99, image</td>
+</tr>
+<tr>
+<td>JS_DETAIL_006</td>
+<td>jsDetail006_verifyQuantityIncreaseAndDecrease</td>
+<td></td>
+<td>Qty 1→2→1 via +/- buttons</td>
+</tr>
+<tr>
+<td>JS_DETAIL_007</td>
+<td>jsDetail007_verifyAddToCartButton</td>
+<td></td>
+<td>ADD TO CART visible, enabled, tappable, no side effect</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Not automated from CSV:</strong> JS_DETAIL_003 (Details/Ingredients), 004/005 (See More/Less), 008 (recommendations)</p>
+<h3 id="filtertest-7-tests">FilterTest (7 tests)</h3>
+<p><strong>Setup:</strong> Tests in group <code>filters</code> get <code>@BeforeMethod openFiltersPanel</code> and <code>@AfterMethod closeFiltersPanel</code></p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Method</th>
+<th>Smoke</th>
+<th>Groups</th>
+<th>What it validates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JS_FILTER_001</td>
+<td>jsFilter001_openFiltersPanel</td>
+<td>✓</td>
+<td>filters</td>
+<td>Panel title + 5 sections; afterMethod asserts panel closed</td>
+</tr>
+<tr>
+<td>JS_FILTER_002</td>
+<td>jsFilter002_verifySortSelectionState</td>
+<td></td>
+<td>filters</td>
+<td>Tap each sort option, still visible</td>
+</tr>
+<tr>
+<td>JS_FILTER_003</td>
+<td>jsFilter003_verifyPricePillSelection</td>
+<td></td>
+<td>filters</td>
+<td>Select $$$ pill</td>
+</tr>
+<tr>
+<td>JS_FILTER_004</td>
+<td>jsFilter004_verifyCategoryPillSelection</td>
+<td></td>
+<td>filters</td>
+<td>Nuts then Desserts pills</td>
+</tr>
+<tr>
+<td>JS_FILTER_005</td>
+<td>jsFilter005_adjustMaxCaloriesSlider</td>
+<td></td>
+<td>filters</td>
+<td>Drag SeekBar slider</td>
+</tr>
+<tr>
+<td>JS_FILTER_006</td>
+<td>jsFilter006_verifyLifestylePillSelection</td>
+<td></td>
+<td>filters</td>
+<td>Gluten-free, Dairy-free, Sweet</td>
+</tr>
+<tr>
+<td>JS_FILTER_007</td>
+<td>jsFilter007_verifyHomeFilterShortcuts</td>
+<td></td>
+<td>(none)</td>
+<td>Home screen shortcuts Organic, Gluten-free, Dairy-free visible + tappable</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Note on JS_FILTER_007:</strong> CSV title mentions "filter chips after applying filters"; your implementation tests <strong>home lifestyle shortcut pills</strong> beside the Filters icon — still valid filter UX, different angle than CSV wording.</p>
+<h3 id="carttest-7-tests-beforemethod-openfromhome-cart-screen">CartTest (7 tests) — <code>@BeforeMethod</code>: openFromHome → cart screen</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Method</th>
+<th>Smoke</th>
+<th>What it validates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JS_CART_001</td>
+<td>jsCart001_navigateToMyCartTab</td>
+<td>✓</td>
+<td>Order header + MY CART nav</td>
+</tr>
+<tr>
+<td>JS_CART_002</td>
+<td>jsCart002_verifyCartOrderItems</td>
+<td></td>
+<td>3 preloaded items, qty labels, +/-, remove, Summary, Subtotal</td>
+</tr>
+<tr>
+<td>JS_CART_003</td>
+<td>jsCart003_incrementCartItemQuantity</td>
+<td></td>
+<td>Gingerbread qty 2 → increase (no more visible "2")</td>
+</tr>
+<tr>
+<td>JS_CART_004</td>
+<td>jsCart004_decrementCartItemQuantity</td>
+<td></td>
+<td>Gingerbread qty 2 → decrease</td>
+</tr>
+<tr>
+<td>JS_CART_005</td>
+<td>jsCart005_verifyOrderSummaryAfterRemove</td>
+<td></td>
+<td>Remove Gingerbread → subtotal/total change, shipping unchanged</td>
+</tr>
+<tr>
+<td>JS_CART_006</td>
+<td>jsCart006_verifyCheckoutButton</td>
+<td></td>
+<td>Checkout visible and enabled</td>
+</tr>
+<tr>
+<td>JS_CART_007</td>
+<td>jsCart007_verifyCheckoutAction</td>
+<td></td>
+<td>Tap checkout, stay on cart (known no-op)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Note on JS_CART_005:</strong> CSV mentions summary after <strong>quantity change</strong>; your test validates summary after <strong>item remove</strong> — still validates order summary math, different trigger.</p>
+<h3 id="searchtest-9-tests-beforemethod-openfromhome-search-tab">SearchTest (9 tests) — <code>@BeforeMethod</code>: openFromHome → search tab</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Method</th>
+<th>Smoke</th>
+<th>What it validates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JS_SEARCH_001</td>
+<td>jsSearch001_navigateToSearchTab</td>
+<td>✓</td>
+<td>Categories title visible</td>
+</tr>
+<tr>
+<td>JS_SEARCH_002</td>
+<td>jsSearch002_verifySearchLandingContent</td>
+<td></td>
+<td>All category + lifestyle tiles</td>
+</tr>
+<tr>
+<td>JS_SEARCH_003</td>
+<td>jsSearch003_verifySearchBarOpensSuggestions</td>
+<td></td>
+<td>Back button, Recent + Popular headers</td>
+</tr>
+<tr>
+<td>JS_SEARCH_004</td>
+<td>jsSearch004_verifyRecentSearches</td>
+<td></td>
+<td>Cheese, Apple Sauce under Recent</td>
+</tr>
+<tr>
+<td>JS_SEARCH_005</td>
+<td>jsSearch005_verifyPopularSearches</td>
+<td></td>
+<td>Organic, Gluten Free, Paleo under Popular</td>
+</tr>
+<tr>
+<td>JS_SEARCH_006</td>
+<td>jsSearch006_verifyValidSearchResults</td>
+<td></td>
+<td>Apple Sauce → Apple sauce + tagline + price</td>
+</tr>
+<tr>
+<td>JS_SEARCH_007</td>
+<td>jsSearch007_verifySearchResultCount</td>
+<td></td>
+<td>"1 items" count label</td>
+</tr>
+<tr>
+<td>JS_SEARCH_008</td>
+<td>jsSearch008_verifySearchResultOpensDetail</td>
+<td></td>
+<td>Tap result → detail page full info + ADD TO CART</td>
+</tr>
+<tr>
+<td>JS_SEARCH_009</td>
+<td>jsSearch009_verifyNoResultsEmptyState</td>
+<td></td>
+<td>"organix" → empty image + message + suggestion</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Not automated:</strong> JS_SEARCH_010 (back from results), 011/012 (category/lifestyle tile taps — manual per CSV, non-functional in build)</p>
+<hr />
+<h2 id="11-csv-requirements-mapping-42-cases">11. CSV Requirements Mapping (42 cases)</h2>
+<h3 id="automated-31">Automated (31)</h3>
+<p>All <code>JS_HOME_001–004</code>, <code>JS_DETAIL_001–002, 006–007</code>, <code>JS_FILTER_001–007</code>, <code>JS_CART_001–007</code>, <code>JS_SEARCH_001–009</code></p>
+<h3 id="manual-not-automated-11">Manual / Not automated (11)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Reason in CSV / project</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JS_HOME_005</td>
+<td>Horizontal swipe within category row — gesture-heavy, manual</td>
+</tr>
+<tr>
+<td>JS_HOME_006</td>
+<td>Scroll stability/performance — visual/exploratory, manual</td>
+</tr>
+<tr>
+<td>JS_DETAIL_003</td>
+<td>Details/Ingredients content — visual/manual</td>
+</tr>
+<tr>
+<td>JS_DETAIL_004</td>
+<td>See More expand — minor UX, manual</td>
+</tr>
+<tr>
+<td>JS_DETAIL_005</td>
+<td>See Less collapse — manual</td>
+</tr>
+<tr>
+<td>JS_DETAIL_008</td>
+<td>Related recommendations — secondary, manual</td>
+</tr>
+<tr>
+<td>JS_FILTER_008</td>
+<td>Close panel without changing filters — low priority, manual</td>
+</tr>
+<tr>
+<td>JS_CART_008</td>
+<td>"Inspired by your cart" section — low priority, manual</td>
+</tr>
+<tr>
+<td>JS_SEARCH_010</td>
+<td>Back navigation from results — manual</td>
+</tr>
+<tr>
+<td>JS_SEARCH_011</td>
+<td>Category tile tap — non-functional in build, manual</td>
+</tr>
+<tr>
+<td>JS_SEARCH_012</td>
+<td>Lifestyle tile tap — non-functional in build, manual</td>
+</tr>
+</tbody>
+</table>
+<p><strong>CSV originally marked JS_FILTER_005 as manual</strong> — you automated it with W3C drag gesture (good talking point: "I went beyond the CSV automation plan for the slider").</p>
+<hr />
+<h2 id="12-locator-inventory">12. Locator Inventory</h2>
+<h3 id="by-strategy-project-wide-pattern">By strategy (project-wide pattern)</h3>
+<p><strong>UiAutomator text (exact):</strong>
+- Snack names: Cupcake, Gingerbread, Checkout, Filters (panel title), sort options, pills
+- Labels: Qty, Summary, Subtotal, Categories, section headers</p>
+<p><strong>UiAutomator textContains:</strong>
+- Order (cart header), category headings, ₹ prices</p>
+<p><strong>UiAutomator description (content-desc):</strong>
+- HOME, SEARCH, MY CART, PROFILE
+- Increase, Decrease (detail page)
+- Increase.instance(0), Decrease.instance(0) (cart first line)
+- Filters, Close, Back</p>
+<p><strong>accessibilityId:</strong> Same as content-desc in Appium — Filters, Close, Back, Increase, Decrease</p>
+<p><strong>XPath (only Search):</strong>
+- <code>//android.widget.EditText/android.view.View</code> — search bar tap target</p>
+<p><strong>className + instance (last resort, documented):</strong>
+- ADD_TO_CART: Button instance(1)
+- REMOVE_ITEM: Button instance(0)
+- EMPTY_STATE_IMAGE: View instance(9)
+- MAX_CALORIES: SeekBar</p>
+<p><strong>Compose note:</strong> JetSnack is Jetpack Compose; many elements render as <code>android.view.View</code> or <code>android.widget.Button</code> without resource-id — why text and content-desc are primary strategies.</p>
+<hr />
+<h2 id="13-known-app-limitations-how-you-handled-them">13. Known App Limitations &amp; How You Handled Them</h2>
+<table>
+<thead>
+<tr>
+<th>Limitation</th>
+<th>Where</th>
+<th>Your test approach</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ADD TO CART does nothing</td>
+<td>SnackDetailPage</td>
+<td>Tap button → assert still on detail, qty=1, button visible; log KNOWN LIMITATION</td>
+</tr>
+<tr>
+<td>Checkout does nothing</td>
+<td>CartPage</td>
+<td>Tap Checkout → assert cart still open; log KNOWN LIMITATION</td>
+</tr>
+<tr>
+<td>Category/lifestyle tiles on Search landing</td>
+<td>Search</td>
+<td>Not automated (JS_SEARCH_011/012 manual)</td>
+</tr>
+<tr>
+<td>+/- tap sometimes ignored</td>
+<td>CartPage</td>
+<td>Retry loop up to 6 attempts with wait for qty count change</td>
+</tr>
+<tr>
+<td>Sample app incomplete e-commerce flow</td>
+<td>Overall</td>
+<td>Tests guard presence + stability, not unimplemented navigation</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Interview line:</strong> "I tested what the build actually does and documented gaps instead of writing failing tests for unimplemented features."</p>
+<hr />
+<h2 id="14-reporting-pipeline">14. Reporting Pipeline</h2>
+<h3 id="during-test">During test</h3>
+<ol>
+<li><code>ReportLog.check/info</code> → TestNG <code>Reporter.log</code> → appears in <code>test-output/index.html</code> per test "Messages"</li>
+<li>Allure listener captures test lifecycle → <code>target/allure-results/*.json</code></li>
+</ol>
+<h3 id="on-failure">On failure</h3>
+<ol>
+<li><code>ScreenshotUtils</code> → PNG on disk</li>
+<li><code>AllureReporter.attachScreenshot</code> → embedded in Allure case</li>
+<li><code>Reporter.log("Failure screenshot: ...")</code> in TestNG output</li>
+</ol>
+<h3 id="after-suite">After suite</h3>
+<table>
+<thead>
+<tr>
+<th>Output</th>
+<th>Path</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Allure raw</td>
+<td>target/allure-results/</td>
+<td>mvn allure:serve</td>
+</tr>
+<tr>
+<td>Allure static</td>
+<td>target/site/allure-maven-plugin/</td>
+<td>Open index.html offline</td>
+</tr>
+<tr>
+<td>TestNG summary</td>
+<td>test-output/emailable-report.html</td>
+<td>One-page pass/fail</td>
+</tr>
+<tr>
+<td>TestNG detail</td>
+<td>test-output/index.html</td>
+<td>Per-test messages</td>
+</tr>
+<tr>
+<td>Screenshots</td>
+<td>test-output/screenshots/</td>
+<td>Failure PNGs</td>
+</tr>
+</tbody>
+</table>
+<h3 id="test-naming-in-reports">Test naming in reports</h3>
+<ul>
+<li>TestNG method name: <code>jsCart003_incrementCartItemQuantity</code></li>
+<li>Allure display name: <code>JS_CART_003: Verify quantity can be incremented for cart items</code> (from description via TestReportListener)</li>
+</ul>
+<hr />
+<h2 id="15-design-tradeoffs-you-made">15. Design Tradeoffs You Made</h2>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Alternative</th>
+<th>Why you chose this</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>New session per test</td>
+<td>Reuse one session</td>
+<td>Isolation &gt; speed; mobile state is messy</td>
+</tr>
+<tr>
+<td>noReset=true + force-stop</td>
+<td>fullReset each test</td>
+<td>Faster; force-stop gives clean launch without reinstall</td>
+</tr>
+<tr>
+<td>Implicit wait = 0</td>
+<td>10–30s implicit</td>
+<td>Predictable explicit waits only</td>
+</tr>
+<tr>
+<td>By locators in code</td>
+<td>@FindBy Page Factory</td>
+<td>Clearer on mobile; explicit wait before every action</td>
+</tr>
+<tr>
+<td>Data classes</td>
+<td>CSV @DataProvider</td>
+<td>Simpler for assignment scope; constants easy to read</td>
+</tr>
+<tr>
+<td>UiAutomator first</td>
+<td>XPath everywhere</td>
+<td>Android-native, faster, less brittle</td>
+</tr>
+<tr>
+<td>instance(n) locators</td>
+<td>Unique ids (none exist)</td>
+<td>Last resort for Compose buttons without ids</td>
+</tr>
+<tr>
+<td>adb install at suite level</td>
+<td>Appium app capability only</td>
+<td>Reviewer can install once; also works with pre-installed app</td>
+</tr>
+<tr>
+<td>FilterTest groups for setup</td>
+<td>Setup in every test method</td>
+<td>DRY; JS_FILTER_007 doesn't open panel unnecessarily</td>
+</tr>
+<tr>
+<td>Last 3 ₹ amounts for summary</td>
+<td>Fixed element indices</td>
+<td>Robust when item prices scroll with content</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="16-how-to-run-from-scratch-no-repo">16. How To Run From Scratch (No Repo)</h2>
+<h3 id="prerequisites">Prerequisites</h3>
+<ol>
+<li>JDK 17 — <code>java -version</code></li>
+<li>Appium 2.x — <code>appium --version</code>, start server on 4723</li>
+<li>Android SDK / adb — <code>adb devices</code> shows device</li>
+<li>Maven (or Eclipse with m2e + TestNG plugin)</li>
+<li>APK at <code>src/test/resources/apps/jetsnack.apk</code></li>
+</ol>
+<h3 id="steps">Steps</h3>
+<ol>
+<li>Copy <code>android-capabilities.properties.template</code> → set real <code>udid</code></li>
+<li>Start Appium: <code>appium</code> (default 4723)</li>
+<li>Connect device, USB debugging on</li>
+<li>Import Maven project, Maven → Update Project</li>
+<li>Run <code>testng-smoke.xml</code> as TestNG Suite (5 tests) OR <code>testng.xml</code> (31 tests)</li>
+<li>After run: <code>mvn allure:serve</code> or Eclipse Maven goal <code>allure:serve</code></li>
+</ol>
+<h3 id="eclipse-specific">Eclipse-specific</h3>
+<ul>
+<li>Right-click testng-smoke.xml → Run As → TestNG Suite</li>
+<li>Right-click CartTest → Run As → TestNG Test (single class)</li>
+<li>F5 refresh after run to see target/allure-results</li>
+</ul>
+<h3 id="override-without-editing-file">Override without editing file</h3>
+<pre><code class="language-bash">mvn test -Dudid=YOUR_DEVICE_ID -Dappium.server.url=http://127.0.0.1:4723
+</code></pre>
+<hr />
+<h2 id="17-interview-recall-mental-model">17. Interview Recall — Mental Model</h2>
+<h3 id="if-they-say-explain-your-project-in-2-minutes">If they say "Explain your project in 2 minutes"</h3>
+<ol>
+<li><strong>What:</strong> E2E Android automation for JetSnack — 31 tests, 5 modules, CSV-mapped</li>
+<li><strong>How:</strong> Java/Maven/TestNG/Appium/Allure, Page Object Model</li>
+<li><strong>Architecture:</strong> Thin tests → page objects → BasePage → DriverManager → Appium</li>
+<li><strong>Reliability:</strong> New session per test, explicit waits, force-stop, scroll before assert</li>
+<li><strong>Result:</strong> 31/31 passed, Allure + TestNG reports, README for reviewers</li>
+<li><strong>Maturity:</strong> Documented app limits (Add to Cart, Checkout), smoke suite, adb lifecycle</li>
+</ol>
+<h3 id="if-they-say-walk-me-through-one-test">If they say "Walk me through one test"</h3>
+<p>Pick <strong>JS_CART_005</strong> or <strong>JS_SEARCH_009</strong>:
+- BeforeMethod opens screen
+- Page method does multi-step validation with ReportLog
+- Assert at end
+- AfterMethod screenshot-on-fail, quit, force-stop</p>
+<h3 id="if-they-say-show-me-a-hard-problem-you-solved">If they say "Show me a hard problem you solved"</h3>
+<p>Pick one:
+1. <strong>Cart qty increment</strong> — only Gingerbread has qty 2; count all visible "2" on screen instead of fragile instance locators; retry for flaky taps
+2. <strong>HomeFeedData</strong> — map snacks to correct category from app source to avoid false positives when scrolling
+3. <strong>Filter slider</strong> — W3C Actions drag instead of simple click
+4. <strong>Search empty state</strong> — curly quotes in "No matches for "organix"" + dismiss keyboard before assert
+5. <strong>Order summary</strong> — take last 3 ₹ amounts from visible list to distinguish summary from line items</p>
+<h3 id="if-they-say-what-would-you-improve">If they say "What would you improve?"</h3>
+<p>CI/CD, parallel on BrowserStack, CSV data-driven tests, retry listener, remove instance() locators if app adds test tags, visual regression</p>
+<h3 id="numbers-to-memorize">Numbers to memorize</h3>
+<ul>
+<li><strong>31</strong> tests automated, <strong>42</strong> in CSV, <strong>11</strong> manual</li>
+<li><strong>5</strong> modules, <strong>5</strong> smoke tests</li>
+<li><strong>15s</strong> wait, <strong>500ms</strong> poll, <strong>0</strong> implicit wait</li>
+<li><strong>120s</strong> newCommandTimeout, <strong>120s</strong> adb install timeout</li>
+<li>App package: <strong>com.example.jetsnack</strong></li>
+<li>Appium default: <strong>http://127.0.0.1:4723</strong></li>
+</ul>
+<hr />
+<p><em>End of deep notes. Pair with <code>JetSnack-Interview-Cheat-Sheet.pdf</code> for quick glance and <code>JetSnack-Interview-QA-Cheat-Sheet.pdf</code> for Q&amp;A drill.</em></p>
+</body>
+</html>

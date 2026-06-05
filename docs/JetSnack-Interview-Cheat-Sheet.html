@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>JetSnack Interview Cheat Sheet</title>
+  <style>
+    @page { size: A4; margin: 10mm 12mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Calibri, Arial, sans-serif;
+      font-size: 8.5pt;
+      line-height: 1.25;
+      color: #1a1a1a;
+      padding: 0;
+    }
+    h1 {
+      font-size: 14pt;
+      color: #0d47a1;
+      border-bottom: 2px solid #0d47a1;
+      padding-bottom: 4px;
+      margin-bottom: 6px;
+    }
+    h2 {
+      font-size: 9pt;
+      color: #1565c0;
+      background: #e3f2fd;
+      padding: 2px 6px;
+      margin: 7px 0 4px 0;
+      border-left: 3px solid #1565c0;
+    }
+    .meta { font-size: 8pt; color: #555; margin-bottom: 6px; }
+    .pitch {
+      background: #fff8e1;
+      border: 1px solid #ffc107;
+      padding: 5px 8px;
+      margin-bottom: 6px;
+      font-style: italic;
+      font-size: 8pt;
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+    .full { grid-column: 1 / -1; }
+    table { width: 100%; border-collapse: collapse; font-size: 7.8pt; margin: 2px 0; }
+    th, td { border: 1px solid #ccc; padding: 2px 5px; text-align: left; vertical-align: top; }
+    th { background: #f5f5f5; font-weight: 600; }
+    code, pre {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 7.5pt;
+      background: #f5f5f5;
+    }
+    pre {
+      padding: 4px 6px;
+      border: 1px solid #ddd;
+      white-space: pre-wrap;
+      margin: 2px 0;
+    }
+    ul { padding-left: 14px; margin: 2px 0; }
+    li { margin-bottom: 1px; }
+    .highlight { color: #2e7d32; font-weight: 600; }
+    .warn { color: #e65100; }
+    .closing {
+      background: #e8f5e9;
+      border: 1px solid #66bb6a;
+      padding: 4px 8px;
+      font-size: 8pt;
+      margin-top: 4px;
+    }
+    .col { min-width: 0; }
+  </style>
+</head>
+<body>
+
+<h1>JetSnack Android Test Automation — Interview Cheat Sheet</h1>
+<p class="meta"><strong>Project:</strong> com.jetsnack.app &nbsp;|&nbsp; <strong>Result:</strong> <span class="highlight">31/31 passed</span> (~10 min) &nbsp;|&nbsp; <strong>Stack:</strong> Java 17 · Maven · TestNG · Appium · Allure</p>
+
+<div class="pitch">
+  <strong>30-sec pitch:</strong> Built an E2E Android UI automation framework for JetSnack using Appium + UiAutomator2, Java 17, TestNG, Maven, and Allure. Automated 31 tests across 5 modules mapped to CSV IDs (JS_HOME_001, etc.). Page Object Model — thin tests, fat pages. Full suite passed on a real device.
+</div>
+
+<div class="grid">
+  <div class="col">
+    <h2>Architecture</h2>
+    <pre>TestNG Tests → Page Objects → BasePage / DriverManager / ConfigReader → Appium → Device</pre>
+    <table>
+      <tr><th>Layer</th><th>Role</th></tr>
+      <tr><td>tests/</td><td>Assert only; @Test(description="JS_...")</td></tr>
+      <tr><td>pages/</td><td>Locators, actions, validations</td></tr>
+      <tr><td>data/</td><td>Snack names, filters, cart values</td></tr>
+      <tr><td>main/</td><td>Driver, config, waits, screenshots</td></tr>
+    </table>
+
+    <h2>Test Lifecycle (BaseTest)</h2>
+    <ol style="padding-left:14px;font-size:7.8pt;">
+      <li><strong>@BeforeMethod</strong> → ConfigReader → DriverFactory → DriverManager</li>
+      <li><strong>Test</strong> → page methods → ReportLog → Assert</li>
+      <li><strong>@AfterMethod</strong> → screenshot if fail → Allure attach → quit → adb force-stop</li>
+    </ol>
+
+    <h2>Key Design Decisions</h2>
+    <table>
+      <tr><th>Decision</th><th>Why</th></tr>
+      <tr><td>POM</td><td>Fix 1 page class, not N tests</td></tr>
+      <tr><td>New session/test</td><td>No cart/filter/nav state bleed</td></tr>
+      <tr><td>adb force-stop</td><td>Clean slate with noReset=true</td></tr>
+      <tr><td>Implicit wait = 0</td><td>Explicit waits only (15s, 500ms poll)</td></tr>
+      <tr><td>External config</td><td>properties + -D overrides</td></tr>
+      <tr><td>CSV traceability</td><td>description = JS_CART_001: ...</td></tr>
+    </table>
+
+    <h2>Locator Strategy (priority)</h2>
+    <ul>
+      <li>UiAutomator <code>text</code> / <code>textContains</code></li>
+      <li><code>content-desc</code> — bottom nav (HOME, SEARCH, MY CART)</li>
+      <li><code>accessibilityId</code> — icons (Filters, +/-)</li>
+      <li>XPath — search bar only</li>
+      <li><code>instance(n)</code> — last resort, documented</li>
+    </ul>
+    <p><strong>Scroll:</strong> BasePage.scrollToTextContains() via UiScrollable</p>
+  </div>
+
+  <div class="col">
+    <h2>Test Coverage (31 total)</h2>
+    <table>
+      <tr><th>Module</th><th>Class</th><th>#</th><th>Smoke</th></tr>
+      <tr><td>Home</td><td>HomePageTest</td><td>4</td><td>✓</td></tr>
+      <tr><td>Snack Detail</td><td>SnackDetailTest</td><td>4</td><td>✓</td></tr>
+      <tr><td>Filters</td><td>FilterTest</td><td>7</td><td>✓</td></tr>
+      <tr><td>Cart</td><td>CartTest</td><td>7</td><td>✓</td></tr>
+      <tr><td>Search</td><td>SearchTest</td><td>9</td><td>✓</td></tr>
+    </table>
+    <p><strong>Suites:</strong> Full = testng.xml &nbsp;|&nbsp; Smoke = testng-smoke.xml or <code>mvn test -Dgroups=smoke</code></p>
+
+    <h2>Listeners &amp; Reporting</h2>
+    <table>
+      <tr><th>Component</th><th>Purpose</th></tr>
+      <tr><td>AllureTestNg</td><td>Allure integration</td></tr>
+      <tr><td>TestReportListener</td><td>CSV ID → Allure test name</td></tr>
+      <tr><td>AppSuiteListener</td><td>Install APK before / uninstall after suite</td></tr>
+    </table>
+    <table>
+      <tr><th>Report</th><th>Location</th></tr>
+      <tr><td>Allure</td><td>target/allure-results → mvn allure:serve</td></tr>
+      <tr><td>TestNG HTML</td><td>test-output/index.html</td></tr>
+      <tr><td>Summary</td><td>test-output/emailable-report.html</td></tr>
+      <tr><td>Screenshots</td><td>test-output/screenshots/ + Allure</td></tr>
+    </table>
+
+    <h2>Run Commands</h2>
+    <pre>mvn clean test              # full suite
+mvn test -Dgroups=smoke     # smoke (5 tests)
+mvn test -Dtest=CartTest    # one class
+mvn allure:serve            # open report</pre>
+    <p><strong>Prereqs:</strong> JDK 17, Appium 2, adb, udid in properties, APK at src/test/resources/apps/jetsnack.apk</p>
+
+    <h2 class="warn">Known App Limitations (say proactively!)</h2>
+    <ul>
+      <li><strong>Add to Cart</strong> — tap works; no nav/cart update in sample build</li>
+      <li><strong>Checkout</strong> — tap works; stays on cart screen</li>
+      <li>Tests assert: visible, tappable, no crash, documented no-op</li>
+    </ul>
+  </div>
+
+  <div class="col full">
+    <h2>Top Q&amp;A</h2>
+    <table>
+      <tr><th style="width:28%">Question</th><th>Answer</th></tr>
+      <tr><td>Why POM?</td><td>UI changes often; fix one page class, tests stay stable and readable vs CSV.</td></tr>
+      <tr><td>Why session per test?</td><td>Mobile state leaks (cart qty, filters); fresh session + force-stop = reliable.</td></tr>
+      <tr><td>Why UiAutomator over XPath?</td><td>Native to Android, faster, less brittle. XPath only where needed.</td></tr>
+      <tr><td>Failure debugging?</td><td>Screenshot + Allure attachment + ReportLog PASS/FAIL steps in TestNG HTML.</td></tr>
+      <tr><td>Improvements with more time?</td><td>CI/CD pipeline, parallel devices, CSV data-driven tests, retry listener, BrowserStack/cloud farm.</td></tr>
+    </table>
+
+    <h2>Demo Order (if asked)</h2>
+    <p>README quick start → emailable-report.html (31/31) → CartTest + CartPage → BaseTest lifecycle → Allure report</p>
+
+    <div class="closing">
+      <strong>Closing:</strong> "I built a maintainable mobile framework — not just tests — with isolation, traceability, reporting, and documented app limits. Happy to deep-dive any module."
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

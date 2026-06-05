@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>JetSnack Interview Q&amp;A Cheat Sheet</title>
+  <style>
+    @page { size: A4; margin: 10mm 11mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Calibri, Arial, sans-serif;
+      font-size: 7.8pt;
+      line-height: 1.28;
+      color: #1a1a1a;
+    }
+    h1 {
+      font-size: 13pt;
+      color: #0d47a1;
+      border-bottom: 2px solid #0d47a1;
+      padding-bottom: 3px;
+      margin-bottom: 4px;
+    }
+    .subtitle { font-size: 7.5pt; color: #555; margin-bottom: 8px; }
+    h2 {
+      font-size: 8.5pt;
+      color: #fff;
+      background: #1565c0;
+      padding: 3px 7px;
+      margin: 10px 0 5px 0;
+      page-break-after: avoid;
+    }
+    h2:first-of-type { margin-top: 0; }
+    .qa { margin-bottom: 5px; page-break-inside: avoid; }
+    .q {
+      font-weight: 700;
+      color: #0d47a1;
+      font-size: 7.8pt;
+    }
+    .q::before { content: "Q: "; color: #c62828; }
+    .a { margin-left: 0; padding-left: 8px; border-left: 2px solid #e0e0e0; margin-top: 1px; }
+    .a::before { content: "A: "; font-weight: 700; color: #2e7d32; }
+    code {
+      font-family: Consolas, monospace;
+      font-size: 7.2pt;
+      background: #f0f0f0;
+      padding: 0 2px;
+    }
+    .two-col {
+      column-count: 2;
+      column-gap: 14px;
+    }
+    .page-break { page-break-before: always; }
+    table { width: 100%; border-collapse: collapse; font-size: 7.2pt; margin: 4px 0 6px 0; }
+    th, td { border: 1px solid #ccc; padding: 2px 4px; vertical-align: top; }
+    th { background: #e3f2fd; }
+    ul { margin: 2px 0 2px 14px; }
+    li { margin-bottom: 1px; }
+  </style>
+</head>
+<body>
+
+<h1>JetSnack Project — Interview Q&amp;A Cheat Sheet</h1>
+<p class="subtitle">Complete preparation guide: basics + project-specific answers. Project: Appium · Java 17 · TestNG · Maven · Allure · 31 automated tests · 5 modules.</p>
+
+<h2>1. Project Overview — Basics</h2>
+<div class="two-col">
+
+<div class="qa"><div class="q">What is this project about?</div><div class="a">An end-to-end Android UI test automation framework for the JetSnack sample app (<code>com.example.jetsnack</code>). It automates 31 test cases across Home, Snack Detail, Filters, Cart, and Search — mapped to assignment CSV IDs like <code>JS_HOME_001</code>.</div></div>
+
+<div class="qa"><div class="q">What app are you testing?</div><div class="a">JetSnack — Google's Jetpack Compose sample snack-ordering app. Package: <code>com.example.jetsnack</code>, main activity: <code>com.example.jetsnack.ui.MainActivity</code>.</div></div>
+
+<div class="qa"><div class="q">What is your tech stack?</div><div class="a">Java 17, Maven, TestNG 7.10, Appium Java Client 9.4, Selenium 4.26, UiAutomator2 driver, Allure 2.29 for reporting, SLF4J + Logback for logging.</div></div>
+
+<div class="qa"><div class="q">How many tests did you automate and what was the result?</div><div class="a">31 automated tests across 5 modules. Full regression: 31 passed, 0 failed, ~10 minutes on a physical Android device.</div></div>
+
+<div class="qa"><div class="q">What test design pattern did you use?</div><div class="a">Page Object Model (POM). Tests are thin (assertions only). Page classes hold locators, UI actions, and validation logic. Shared behavior lives in <code>BasePage</code> and <code>BaseTest</code>.</div></div>
+
+<div class="qa"><div class="q">What is the difference between main/ and test/ in your project?</div><div class="a"><code>src/main/java</code> = reusable framework code (driver factory, config, waits, screenshots). <code>src/test/java</code> = test-specific code (page objects, test classes, data, listeners, reporting helpers).</div></div>
+
+<div class="qa"><div class="q">What is a smoke suite vs full regression?</div><div class="a">Smoke = 5 tests (one per module), tagged <code>groups = "smoke"</code>, run via <code>testng-smoke.xml</code> or <code>mvn test -Dgroups=smoke</code>. Full regression = all 31 tests via <code>testng.xml</code>.</div></div>
+
+<div class="qa"><div class="q">How are tests traced back to requirements?</div><div class="a">Each <code>@Test</code> has <code>description = "JS_CART_001: ..."</code> matching the CSV. <code>TestReportListener</code> pushes that description into Allure as the test name.</div></div>
+
+<div class="qa"><div class="q">Why did you choose Java over Python for this?</div><div class="a">Java is widely used in enterprise QA, has strong Appium/TestNG/Maven tooling, good IDE support (Eclipse/IntelliJ), and fits team standards. Python is also valid — I chose Java for type safety and maintainability at scale.</div></div>
+
+<div class="qa"><div class="q">What is Maven and why use it?</div><div class="a">Maven is a build/dependency manager. It downloads libraries (Appium, TestNG, Allure), compiles code, and runs tests via Surefire plugin. <code>pom.xml</code> defines versions and plugins — no manual JAR management.</div></div>
+
+</div>
+
+<h2>2. Appium &amp; Mobile Automation — Basics</h2>
+<div class="two-col">
+
+<div class="qa"><div class="q">What is Appium?</div><div class="a">An open-source mobile automation tool that drives native, hybrid, and mobile web apps on Android and iOS using WebDriver protocol. Tests talk to Appium Server, which talks to the device via UiAutomator2 (Android) or XCUITest (iOS).</div></div>
+
+<div class="qa"><div class="q">What is UiAutomator2?</div><div class="a">Google's Android UI automation framework. Appium's UiAutomator2 driver uses it to find elements, tap, scroll, and read the accessibility tree. It's the default/recommended driver for modern Android.</div></div>
+
+<div class="qa"><div class="q">What are Appium capabilities?</div><div class="a">Key-value settings sent at session start: <code>platformName</code>, <code>automationName</code>, <code>udid</code>, <code>appPackage</code>, <code>appActivity</code>, <code>noReset</code>, etc. In my project they live in <code>android-capabilities.properties</code> and are loaded by <code>ConfigReader</code>.</div></div>
+
+<div class="qa"><div class="q">What is udid and why is it required?</div><div class="a">Unique Device ID — identifies a specific phone/emulator. From <code>adb devices</code>. Required when multiple devices are connected so Appium targets the correct one.</div></div>
+
+<div class="qa"><div class="q">What is appPackage vs appActivity?</div><div class="a"><code>appPackage</code> = Android application ID (<code>com.example.jetsnack</code>). <code>appActivity</code> = entry screen activity (<code>com.example.jetsnack.ui.MainActivity</code>). Together they launch the app.</div></div>
+
+<div class="qa"><div class="q">What is noReset vs fullReset?</div><div class="a"><code>noReset=true</code> — app data/cache kept between sessions (faster, cart state persists). <code>fullReset=true</code> — uninstall/reinstall or clear app data. I use <code>noReset=true</code> plus adb <code>force-stop</code> after each test for balance of speed and isolation.</div></div>
+
+<div class="qa"><div class="q">What is adb?</div><div class="a">Android Debug Bridge — command-line tool to communicate with devices. I use it for: install/uninstall APK, force-stop app, check if package is installed. Wrapped in <code>AppPackageManager</code> and <code>AppLifecycle</code>.</div></div>
+
+<div class="qa"><div class="q">What is the difference between Appium and Selenium?</div><div class="a">Selenium automates web browsers. Appium extends WebDriver protocol for mobile (Android/iOS). Appium Java Client uses Selenium 4 APIs (<code>WebDriver</code>, <code>WebElement</code>, <code>WebDriverWait</code>) under the hood.</div></div>
+
+<div class="qa"><div class="q">How does a test session start in your framework?</div><div class="a"><code>BaseTest.setUp()</code> → <code>ConfigReader</code> loads properties → <code>DriverFactory.createDriver()</code> builds <code>UiAutomator2Options</code> → connects to Appium at <code>http://127.0.0.1:4723</code> → returns <code>AndroidDriver</code> → stored in <code>DriverManager</code> (ThreadLocal).</div></div>
+
+<div class="qa"><div class="q">What is ThreadLocal in DriverManager and why?</div><div class="a"><code>ThreadLocal&lt;AndroidDriver&gt;</code> holds one driver per thread. Required for safe parallel execution — each test thread gets its own session without sharing state.</div></div>
+
+<div class="qa"><div class="q">Real device vs emulator — which did you use?</div><div class="a">Physical Android device. Real devices catch performance/touch issues emulators miss. Framework works on both — only <code>udid</code> changes.</div></div>
+
+<div class="qa"><div class="q">What is Appium Inspector?</div><div class="a">GUI tool to inspect app UI hierarchy, find locators (text, content-desc, resource-id), and test commands. Used during development to identify stable selectors before coding page objects.</div></div>
+
+</div>
+
+<h2>3. TestNG — Basics</h2>
+<div class="two-col">
+
+<div class="qa"><div class="q">What is TestNG?</div><div class="a">Test Next Generation — Java testing framework (like JUnit but richer). Supports annotations, groups, suites, listeners, parallel execution, and data providers. I use it as the test runner.</div></div>
+
+<div class="qa"><div class="q">Explain @BeforeMethod and @AfterMethod.</div><div class="a">Run before/after each @Test method. My <code>BaseTest</code>: @BeforeMethod starts driver; @AfterMethod captures failure screenshot, quits driver, force-stops app. <code>alwaysRun=true</code> ensures teardown even if test fails.</div></div>
+
+<div class="qa"><div class="q">What is a TestNG suite XML?</div><div class="a">XML file defining which test classes run and in what order. <code>testng.xml</code> = full suite (5 test blocks). <code>testng-smoke.xml</code> = only <code>groups=smoke</code> tests. Surefire plugin points to <code>testng.xml</code> by default.</div></div>
+
+<div class="qa"><div class="q">What are TestNG groups?</div><div class="a">Tags on tests, e.g. <code>@Test(groups = "smoke")</code>. Run subset via suite XML or <code>mvn test -Dgroups=smoke</code>. FilterTest also uses custom group <code>filters</code> for setup/teardown that only runs for filter tests.</div></div>
+
+<div class="qa"><div class="q">What is a TestNG listener?</div><div class="a">Hook into test lifecycle events. I use: <code>AllureTestNg</code> (Allure integration), <code>TestReportListener</code> (sets Allure test name from description), <code>AppSuiteListener</code> (install/uninstall APK at suite start/end).</div></div>
+
+<div class="qa"><div class="q">What is @Test(description = "...") used for?</div><div class="a">Human-readable test name in reports. I put CSV case ID + title here, e.g. <code>"JS_CART_003: Verify quantity can be incremented"</code>. Shows in TestNG HTML and Allure.</div></div>
+
+<div class="qa"><div class="q">What is Assert.assertTrue vs soft assert?</div><div class="a">Hard assert (<code>Assert.assertTrue</code>) — stops test immediately on failure. Soft assert (<code>SoftAssert</code>) — collects failures, asserts all at end. I use hard asserts; page methods log multiple checks via <code>ReportLog</code> before the final assert.</div></div>
+
+<div class="qa"><div class="q">What is onlyForGroups in @BeforeMethod?</div><div class="a">TestNG runs that setup only for tests in specified groups. FilterTest uses it so <code>openFiltersPanel()</code> runs only for filter tests, not unrelated methods.</div></div>
+
+</div>
+
+<h2 class="page-break">4. Locators, Waits &amp; Interactions</h2>
+<div class="two-col">
+
+<div class="qa"><div class="q">What locator strategies did you use and in what order?</div><div class="a">Priority: (1) UiAutomator <code>text</code>/<code>textContains</code>, (2) <code>content-desc</code> for nav/icons, (3) <code>accessibilityId</code>, (4) XPath (search bar only), (5) <code>instance(n)</code> as last resort with comments in code.</div></div>
+
+<div class="qa"><div class="q">Why prefer UiAutomator over XPath on Android?</div><div class="a">UiAutomator is native, faster, and less brittle. XPath traverses full DOM tree — slow and breaks easily when UI structure changes. Google/Appium recommend accessibility-friendly locators first.</div></div>
+
+<div class="qa"><div class="q">What is content-desc / accessibility ID?</div><div class="a">Accessibility label developers set for screen readers. JetSnack uses it for bottom nav (HOME, SEARCH, MY CART) and icon buttons (Increase, Decrease, Filters). Stable when visible text isn't unique.</div></div>
+
+<div class="qa"><div class="q">What is implicit vs explicit wait?</div><div class="a">Implicit — global timeout on every findElement (hidden, unpredictable). Explicit — wait for specific condition on specific element. I set implicit wait to <strong>0</strong> and use explicit waits only via <code>WaitUtils</code> (15s default, 500ms poll).</div></div>
+
+<div class="qa"><div class="q">What conditions do you wait for?</div><div class="a"><code>visibilityOfElementLocated</code> — element exists and visible. <code>elementToBeClickable</code> — visible and enabled before click. Custom timeouts for scroll (20s) or quick checks (5s).</div></div>
+
+<div class="qa"><div class="q">How do you handle scrolling?</div><div class="a"><code>BasePage.scrollToTextContains()</code> and <code>scrollToSnackName()</code> use Android <code>UiScrollable.scrollIntoView()</code> to bring off-screen items into view before asserting or clicking.</div></div>
+
+<div class="qa"><div class="q">How did you handle the Max Calories slider in Filters?</div><div class="a">Used Selenium W3C Actions API (<code>PointerInput</code> + <code>Sequence</code>) to perform a drag gesture on the slider element — more reliable than simple click for Compose sliders.</div></div>
+
+<div class="qa"><div class="q">What is AppiumBy.androidUIAutomator?</div><div class="a">Appium-specific locator using Android UiSelector syntax, e.g. <code>new UiSelector().text("Cupcake")</code>. Powerful for text, description, scrollable containers, and instance indexing.</div></div>
+
+<div class="qa"><div class="q">Why escape quotes in UiAutomator strings?</div><div class="a"><code>BasePage.escapeUiAutomator()</code> escapes <code>\</code> and <code>"</code> so snack names or search terms with special characters don't break the selector string.</div></div>
+
+<div class="qa"><div class="q">What is a flaky test and how did you reduce flakiness?</div><div class="a">Test that passes/fails inconsistently. My mitigations: explicit waits, scroll before assert, fresh session per test, force-stop between tests, no implicit wait, reasonable 15s timeout, failure screenshots for diagnosis.</div></div>
+
+<div class="qa"><div class="q">How do you dismiss the keyboard in Search tests?</div><div class="a">SearchPage dismisses keyboard after typing (e.g. back press or hide keyboard) before asserting empty state — prevents keyboard from covering elements and causing false failures.</div></div>
+
+</div>
+
+<h2>5. Framework Architecture &amp; Design</h2>
+<div class="two-col">
+
+<div class="qa"><div class="q">Walk me through your framework layers.</div><div class="a">Tests → Page Objects → BasePage (shared UI helpers) → DriverManager/ConfigReader (infrastructure) → Appium → Device. Data classes hold constants. Listeners handle suite lifecycle and reporting.</div></div>
+
+<div class="qa"><div class="q">Why "thin tests, fat page objects"?</div><div class="a">Tests read like test cases — easy to map to CSV. When UI changes, fix one page class not ten tests. QA reviewers can understand tests without knowing locator details.</div></div>
+
+<div class="qa"><div class="q">Why new Appium session per test?</div><div class="a">Prevents state leakage: cart quantities, filter selections, navigation stack, search history. Each test starts from a known launch state. Tradeoff: slower than reusing session, but more reliable.</div></div>
+
+<div class="qa"><div class="q">Why adb force-stop after driver.quit()?</div><div class="a">With <code>noReset=true</code>, app may stay in memory or mid-screen after quit. <code>am force-stop com.example.jetsnack</code> ensures next test launches fresh from MainActivity.</div></div>
+
+<div class="qa"><div class="q">What does AppSuiteListener do?</div><div class="a">Suite start: if <code>app.apk</code> configured, install APK via adb when package missing. Suite end: uninstall app (if <code>app.uninstall.after.suite=true</code>). Optional — skipped if no APK path set.</div></div>
+
+<div class="qa"><div class="q">What does ConfigReader do?</div><div class="a">Loads <code>android-capabilities.properties</code> from classpath. Validates required keys (udid, appPackage). Detects placeholder udid values. Allows runtime override via <code>-Dudid=...</code> system properties.</div></div>
+
+<div class="qa"><div class="q">What are data classes (CartData, FilterData, etc.)?</div><div class="a">Centralize test constants — snack names, filter pills, expected prices, button labels. Single place to update when app text changes. Keeps page objects and tests free of hardcoded strings scattered everywhere.</div></div>
+
+<div class="qa"><div class="q">What is ReportLog?</div><div class="a">Utility writing step-level PASS/FAIL lines to TestNG HTML report via <code>Reporter.log()</code>. Example: <code>ReportLog.check("Cart item name: Gingerbread", true)</code>. Makes debugging easy without opening Allure.</div></div>
+
+<div class="qa"><div class="q">How are failure screenshots handled?</div><div class="a"><code>BaseTest.tearDown()</code> checks if test failed → <code>ScreenshotUtils.captureFailure()</code> saves PNG to <code>test-output/screenshots/</code> → <code>AllureReporter.attachScreenshot()</code> embeds in Allure report.</div></div>
+
+<div class="qa"><div class="q">Why separate DriverFactory and DriverManager?</div><div class="a">Single Responsibility. <code>DriverFactory</code> — creates driver with capabilities. <code>DriverManager</code> — holds/quits ThreadLocal session and triggers app force-stop. Easier to test and maintain.</div></div>
+
+</div>
+
+<h2 class="page-break">6. Module-Specific &amp; Test Coverage</h2>
+<div class="two-col">
+
+<div class="qa"><div class="q">What does HomePageTest cover?</div><div class="a">4 tests: app launch + bottom nav visible, HOME tab selected by default, all category headings (Android, Popular, WFH, etc.), snack cards visible under correct categories after scroll.</div></div>
+
+<div class="qa"><div class="q">What does SnackDetailTest cover?</div><div class="a">4 tests: open detail from home, verify name/tagline/price/image, quantity increase/decrease, Add to Cart button visible/tappable (with known no-action limitation documented).</div></div>
+
+<div class="qa"><div class="q">What does FilterTest cover?</div><div class="a">7 tests: open filters panel (Sort/Price/Category/Max Calories/Lifestyle), sort options, price/category/lifestyle pill selection, slider adjustment, home screen lifestyle shortcut taps. Uses group-based setup/teardown to close panel.</div></div>
+
+<div class="qa"><div class="q">What does CartTest cover?</div><div class="a">7 tests: navigate to cart, preloaded items (Gingerbread, Ice Cream Sandwich, KitKat), increment/decrement quantity, order summary after remove, checkout button visible, checkout tap (known no-navigation limitation).</div></div>
+
+<div class="qa"><div class="q">What does SearchTest cover?</div><div class="a">9 tests: search tab navigation, categories/lifestyles landing, search bar opens recent/popular, valid search results + count, tap result opens detail, invalid search empty state. JS_SEARCH_010–012 noted as manual in CSV.</div></div>
+
+<div class="qa"><div class="q">What app limitations did you document?</div><div class="a">Add to Cart on detail screen — tap works but doesn't add to cart or navigate. Checkout — tap works but stays on cart. Tests verify no crash and expected no-op behavior rather than failing on incomplete sample app features.</div></div>
+
+<div class="qa"><div class="q">Why not automate all 42 CSV cases?</div><div class="a">Some are manual (back navigation edge cases), duplicate coverage, or blocked by sample app incomplete features. I automated 31 feasible UI flows and documented gaps honestly — shows QA judgment.</div></div>
+
+<div class="qa"><div class="q">Give an example of a complex test you wrote.</div><div class="a"><code>JS_CART_005</code>: capture subtotal/total/shipping before remove → tap remove on first item → verify Gingerbread gone → verify subtotal/total updated but shipping unchanged. Requires scroll, multiple reads, and state comparison.</div></div>
+
+</div>
+
+<h2>7. Reporting, Running &amp; Debugging</h2>
+<div class="two-col">
+
+<div class="qa"><div class="q">What reporting tools did you use?</div><div class="a">Allure (primary — steps, attachments, trends) + TestNG HTML (<code>test-output/index.html</code>, emailable summary). Logs via SLF4J/Logback.</div></div>
+
+<div class="qa"><div class="q">How do you generate Allure report?</div><div class="a">Tests write to <code>target/allure-results/</code>. Then <code>mvn allure:serve</code> (opens browser) or <code>mvn allure:report</code> for static HTML. In Eclipse: Maven goal <code>allure:serve</code> on pom.xml.</div></div>
+
+<div class="qa"><div class="q">How would a reviewer run your project?</div><div class="a">README 5-step quick start: install JDK 17 + Appium + adb → set udid in properties → add APK → start Appium → run <code>testng-smoke.xml</code> → open Allure. Template file provided for capabilities.</div></div>
+
+<div class="qa"><div class="q">What Maven commands do you use?</div><div class="a"><code>mvn clean test</code> (full), <code>mvn test -Dgroups=smoke</code> (smoke), <code>mvn test -Dtest=CartTest</code> (one class), <code>mvn allure:serve</code> (report).</div></div>
+
+<div class="qa"><div class="q">A test fails with "element not found" — how do you debug?</div><div class="a">1) Check failure screenshot + Allure attachment. 2) Review ReportLog steps — which check failed. 3) Re-inspect element in Appium Inspector — locator drift? 4) Increase wait or add scroll. 5) Confirm app version matches expected UI.</div></div>
+
+<div class="qa"><div class="q">Session/Appium connection errors — what do you check?</div><div class="a">Appium server running on correct port (4723). Device visible in <code>adb devices</code>. udid matches. Capabilities valid. No stale session — restart Appium. Firewall not blocking localhost.</div></div>
+
+<div class="qa"><div class="q">Tests pass individually but fail in suite — why?</div><div class="a">Usually test interdependency or shared state. My framework avoids this via new session + force-stop per test. If it still happens: check order dependency, shared static data, or device performance under load.</div></div>
+
+</div>
+
+<h2 class="page-break">8. Java &amp; General QA Concepts</h2>
+<div class="two-col">
+
+<div class="qa"><div class="q">What is Page Object Model (POM)?</div><div class="a">Design pattern: each screen/page is a class with locators as fields and user actions as methods. Tests call page methods. Reduces duplication and centralizes UI change impact.</div></div>
+
+<div class="qa"><div class="q">What is the difference between verification and validation?</div><div class="a">Verification — "Are we building it right?" (reviews, inspections). Validation — "Are we building the right thing?" (does product meet user needs). In tests: verification = UI matches spec; validation = flow solves user problem.</div></div>
+
+<div class="qa"><div class="q">What is regression testing?</div><div class="a">Re-running existing tests after code changes to ensure nothing broke. My full <code>testng.xml</code> suite is the regression pack for JetSnack.</div></div>
+
+<div class="qa"><div class="q">What is smoke testing?</div><div class="a">Quick sanity check on critical paths after a build. My smoke suite = 5 tests, one per module, ~10–15 min — enough to say "framework and app basically work."</div></div>
+
+<div class="qa"><div class="q">What is CI/CD and how would you integrate this framework?</div><div class="a">CI = auto build/test on every commit. I'd add GitHub Actions/Jenkins: start emulator or connect BrowserStack, start Appium, <code>mvn test -Dgroups=smoke</code>, publish Allure artifact, fail build on test failure.</div></div>
+
+<div class="qa"><div class="q">What is parallel test execution?</div><div class="a">Running multiple tests simultaneously on multiple devices/threads. TestNG supports <code>parallel="tests"</code>. Requires ThreadLocal driver (already in place), separate devices or cloud farm, and independent test data.</div></div>
+
+<div class="qa"><div class="q">What is a data-driven test?</div><div class="a">Same test logic, multiple data sets — via TestNG <code>@DataProvider</code> or CSV/Excel reader. I used data classes; next step would be reading rows from <code>jetsnack_final_tc's.csv</code> directly.</div></div>
+
+<div class="qa"><div class="q">What is final class / private constructor pattern in utils?</div><div class="a">Utility classes (<code>WaitUtils</code>, <code>ReportLog</code>) are <code>final</code> with private constructor — prevent instantiation, enforce static-only usage. Common Java best practice.</div></div>
+
+<div class="qa"><div class="q">What is SLF4J vs Logback?</div><div class="a">SLF4J = logging facade (API). Logback = actual logging implementation. Code uses <code>LoggerFactory.getLogger()</code> — can swap implementation without changing test code.</div></div>
+
+<div class="qa"><div class="q">What is the difference between absolute and relative locators?</div><div class="a">Absolute XPath like <code>/hierarchy/.../node[5]</code> — breaks on any UI change. Relative/contextual locators (text, content-desc, parent-child) — resilient. I avoid long absolute paths.</div></div>
+
+</div>
+
+<h2>9. Improvements, Trade-offs &amp; Scenario Questions</h2>
+<div class="two-col">
+
+<div class="qa"><div class="q">What would you improve with more time?</div><div class="a">CI/CD pipeline, parallel execution on cloud (BrowserStack/Sauce Labs), CSV data-driven tests, retry listener for transient failures, Page Factory if team prefers, visual regression, API tests for backend if available.</div></div>
+
+<div class="qa"><div class="q">Why not use BDD/Cucumber?</div><div class="a">Valid for cross-team readability. For this assignment scope, TestNG + CSV-mapped descriptions was sufficient and simpler. Cucumber adds layer overhead — good when PO/BA write scenarios in Gherkin.</div></div>
+
+<div class="qa"><div class="q">Why not use Page Factory (@FindBy)?</div><div class="a">Page Factory lazy-inits elements — can be flaky on mobile with dynamic Compose UI. Explicit By locators + explicit waits give me clearer control and easier debugging.</div></div>
+
+<div class="qa"><div class="q">How would you test on iOS?</div><div class="a">Swap capabilities (XCUITest driver, bundle ID, iOS udid), adjust locators (iOS predicates/class chain), separate page objects or platform abstraction layer. Framework structure stays same.</div></div>
+
+<div class="qa"><div class="q">A locator breaks after app update — your process?</div><div class="a">Identify failing tests from report → Appium Inspector on new build → update locator in page class only → re-run affected module → consider more stable locator (content-desc over instance index).</div></div>
+
+<div class="qa"><div class="q">How do you decide what to automate vs keep manual?</div><div class="a">Automate: repetitive, stable UI, high regression value, clear pass/fail. Manual: exploratory, one-off, visual design, incomplete features, environment-dependent. Document decisions in README/test comments.</div></div>
+
+<div class="qa"><div class="q">Tell me about a challenge you faced.</div><div class="a">Example: Cart quantity controls share same content-desc — used <code>instance(0)</code> for first line item, documented in code. Another: Compose scrollable lists — solved with UiScrollable before assertions. Another: sample app Add to Cart doesn't work — documented and tested no-crash behavior.</div></div>
+
+<div class="qa"><div class="q">Why did you write such a detailed README?</div><div class="a">Reviewer may not have my device. README proves project is runnable, shows professional handoff, reduces back-and-forth, and demonstrates I think about maintainability beyond just passing tests.</div></div>
+
+<div class="qa"><div class="q">How is your framework maintainable for a new team member?</div><div class="a">Clear package structure, POM separation, data classes, CSV-mapped test names, README quick start, template config, consistent naming (<code>jsCart003_...</code>), and step logs in reports.</div></div>
+
+<div class="qa"><div class="q">30-second closing if they ask "anything else?"</div><div class="a">"I built a production-minded mobile framework — not just scripts — with isolation, traceability, dual reporting, and honest documentation of app limits. Full suite passed 31/31 on device. Happy to deep-dive any module or live-demo the smoke suite."</div></div>
+
+</div>
+
+<h2>10. Quick Reference Tables</h2>
+<table>
+  <tr><th>Module</th><th>Class</th><th>Tests</th><th>Key Page Methods</th></tr>
+  <tr><td>Home</td><td>HomePageTest</td><td>4</td><td>isBottomNavigationVisible, areAllHomeCategoriesVisible</td></tr>
+  <tr><td>Detail</td><td>SnackDetailTest</td><td>4</td><td>openSnackDetail, verifyQuantityChange</td></tr>
+  <tr><td>Filters</td><td>FilterTest</td><td>7</td><td>openFromHome, selectSortOption, adjustSlider</td></tr>
+  <tr><td>Cart</td><td>CartTest</td><td>7</td><td>incrementQuantity, didOrderSummaryChangeAfterItemRemoved</td></tr>
+  <tr><td>Search</td><td>SearchTest</td><td>9</td><td>typeSearch, isNoResultsEmptyStateDisplayed</td></tr>
+</table>
+<table>
+  <tr><th>Key Class</th><th>Responsibility</th></tr>
+  <tr><td>BaseTest</td><td>setUp/tearDown, screenshot on failure</td></tr>
+  <tr><td>BasePage</td><td>wait, click, scroll, UiAutomator helpers</td></tr>
+  <tr><td>DriverFactory</td><td>Build UiAutomator2Options, create AndroidDriver</td></tr>
+  <tr><td>DriverManager</td><td>ThreadLocal driver, quit + force-stop</td></tr>
+  <tr><td>ConfigReader</td><td>Load/validate capabilities, -D overrides</td></tr>
+  <tr><td>WaitUtils</td><td>Explicit wait 15s / poll 500ms</td></tr>
+  <tr><td>AppSuiteListener</td><td>adb install/uninstall at suite level</td></tr>
+</table>
+
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="JetSnack Android Smoke Suite" parallel="false">
+  <listeners>
+    <listener class-name="io.qameta.allure.testng.AllureTestNg"/>
+    <listener class-name="com.jetsnack.app.listeners.TestReportListener"/>
+    <listener class-name="com.jetsnack.app.listeners.AppSuiteListener"/>
+  </listeners>
+  <groups>
+    <run>
+      <include name="smoke"/>
+    </run>
+  </groups>
+  <test name="Smoke">
+    <classes>
+      <class name="com.jetsnack.app.tests.HomePageTest"/>
+      <class name="com.jetsnack.app.tests.SnackDetailTest"/>
+      <class name="com.jetsnack.app.tests.FilterTest"/>
+      <class name="com.jetsnack.app.tests.CartTest"/>
+      <class name="com.jetsnack.app.tests.SearchTest"/>
+    </classes>
+  </test>
+</suite>
